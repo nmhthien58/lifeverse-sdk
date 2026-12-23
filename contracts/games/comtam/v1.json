@@ -1,0 +1,352 @@
+{
+  "$schema": "../../schemas/profile-contract.schema.json",
+  "gameId": "comtam",
+  "version": 1,
+  "name": { "vi": "Cơm Tấm Simulator", "en": "Com Tam Simulator" },
+  "catalogs": {
+    "dishes": {
+      "com_suon": { "name": { "vi": "Cơm Sườn", "en": "Pork chop rice" }, "basePrice": 30000, "maxPrice": 106000 },
+      "com_suon_trung": { "name": { "vi": "Cơm Sườn Trứng", "en": "Pork chop rice with egg" }, "basePrice": 40000, "maxPrice": 140000 },
+      "com_suon_cha": { "name": { "vi": "Cơm Sườn Chả", "en": "Pork chop rice with egg meatloaf" }, "basePrice": 40000, "maxPrice": 140000 },
+      "com_suon_cha_trung": { "name": { "vi": "Cơm Sườn Chả Trứng", "en": "Pork chop rice with meatloaf and egg" }, "basePrice": 50000, "maxPrice": 176000 }
+    },
+    "ingredients": {
+      "trung_vi_10": { "name": { "vi": "Vĩ Trứng (10 trứng)", "en": "Egg tray (10 eggs)" }, "price": 25000 },
+      "thit_song": { "name": { "vi": "Thịt Sống (miếng)", "en": "Raw pork chop" }, "price": 12000 },
+      "bao_gao": { "name": { "vi": "Bao Gạo", "en": "Rice bag" }, "price": 30000 }
+    },
+    "shop_items": {
+      "ban_nhua": { "name": { "vi": "Bàn Nhựa", "en": "Plastic table" }, "price": 150000 },
+      "ban_inox": { "name": { "vi": "Bàn Inox", "en": "Steel table" }, "price": 400000 },
+      "ban_go": { "name": { "vi": "Bàn Gỗ", "en": "Wooden table" }, "price": 900000 },
+      "ban_go_xin": { "name": { "vi": "Bàn Gỗ Xịn", "en": "Premium wooden table" }, "price": 1500000 },
+      "ban_thach_anh": { "name": { "vi": "Bàn Thạch Anh Siêu Vip", "en": "Quartz table" }, "price": 3000000 },
+      "ghe_nhua_tua_lung": { "name": { "vi": "Ghế Nhựa Có Tựa Lưng", "en": "Plastic chair with backrest" }, "price": 50000 },
+      "ghe_inox": { "name": { "vi": "Ghế Inox", "en": "Steel chair" }, "price": 130000 },
+      "ghe_go": { "name": { "vi": "Ghế Gỗ", "en": "Wooden chair" }, "price": 250000 },
+      "ghe_go_dem": { "name": { "vi": "Ghế Gỗ Xịn Có Đệm", "en": "Cushioned wooden chair" }, "price": 400000 },
+      "ghe_ma_vang": { "name": { "vi": "Ghế Mạ Vàng Siêu Vip Pro", "en": "Gold-plated chair" }, "price": 888888 },
+      "den_chu_nhat": { "name": { "vi": "Đèn Chữ Nhật", "en": "Rectangular lamp" }, "price": 50000 },
+      "den_tron": { "name": { "vi": "Đèn Tròn", "en": "Round lamp" }, "price": 50000 },
+      "den_binh_dan": { "name": { "vi": "Đèn Bình Dân", "en": "Basic lamp" }, "price": 50000 },
+      "xe_dap": { "name": { "vi": "Xe Đạp", "en": "Bicycle" }, "price": 300000 },
+      "xe_cub": { "name": { "vi": "Xe Cub", "en": "Cub motorbike" }, "price": 15000000 },
+      "xe_honda": { "name": { "vi": "Xe Honda", "en": "Honda motorbike" }, "price": 20000000 }
+    },
+    "upgrades": {
+      "mo_rong_1": { "name": { "vi": "Mở Rộng 1", "en": "Expansion 1" }, "price": 2000000 },
+      "mo_rong_2": { "name": { "vi": "Mở Rộng 2", "en": "Expansion 2" }, "price": 5000000 }
+    },
+    "staff": {
+      "waiter": { "name": { "vi": "Phục vụ", "en": "Waiter" }, "dailyWage": 200000 },
+      "chef": { "name": { "vi": "Đầu bếp", "en": "Chef" }, "dailyWage": 300000 },
+      "security": { "name": { "vi": "Bảo vệ", "en": "Security guard" }, "dailyWage": 250000 }
+    },
+    "decor": {
+      "floor_default": { "name": { "vi": "Sàn Hoa", "en": "Floral floor" }, "price": 0 },
+      "floor_1": { "name": { "vi": "Sàn Gỗ Đậm", "en": "Dark wood floor" }, "price": 500000 },
+      "floor_2": { "name": { "vi": "Sàn Gỗ Nhạt", "en": "Light wood floor" }, "price": 500000 },
+      "floor_3": { "name": { "vi": "Sàn Gỗ Herringbone", "en": "Herringbone wood floor" }, "price": 500000 },
+      "floor_4": { "name": { "vi": "Sàn Đá Hoa Cương", "en": "Polished granite floor" }, "price": 500000 },
+      "floor_5": { "name": { "vi": "Sàn Đá Cẩm Thạch", "en": "Marble floor" }, "price": 500000 },
+      "floor_6": { "name": { "vi": "Sàn Cartago", "en": "Cartago floor" }, "price": 500000 },
+      "floor_7": { "name": { "vi": "Sàn Gạch Xen Kẽ", "en": "Checkered tile floor" }, "price": 500000 },
+      "floor_8": { "name": { "vi": "Sàn Đá Granite", "en": "Granite floor" }, "price": 500000 },
+      "wall_default": { "name": { "vi": "Tường Trắng 2", "en": "White wall 2" }, "price": 500000 },
+      "wall_1": { "name": { "vi": "Tường Trắng", "en": "White wall" }, "price": 500000 },
+      "wall_2": { "name": { "vi": "Tường Gỗ", "en": "Wood wall" }, "price": 500000 },
+      "wall_3": { "name": { "vi": "Tường Đá Xanh", "en": "Blue stone wall" }, "price": 500000 },
+      "wall_4": { "name": { "vi": "Tường Gạch", "en": "Brick wall" }, "price": 500000 },
+      "wall_5": { "name": { "vi": "Tường Đá Medieval", "en": "Medieval stone wall" }, "price": 500000 },
+      "wall_6": { "name": { "vi": "Tường Gạch 2", "en": "Brick wall 2" }, "price": 500000 },
+      "wall_7": { "name": { "vi": "Tường Đá Cẩm Thạch", "en": "Marble wall" }, "price": 500000 },
+      "wall_8": { "name": { "vi": "Tường Vàng", "en": "Yellow wall" }, "price": 500000 },
+      "wall_9": { "name": { "vi": "Tường Gỗ 2", "en": "Wood wall 2" }, "price": 500000 },
+      "house_floor_default": { "name": { "vi": "Sàn Hoa (nhà)", "en": "Floral floor (house)" }, "price": 0 },
+      "house_floor_1": { "name": { "vi": "Sàn Gỗ Đậm (nhà)", "en": "Dark wood floor (house)" }, "price": 500000 },
+      "house_floor_2": { "name": { "vi": "Sàn Gỗ Nhạt (nhà)", "en": "Light wood floor (house)" }, "price": 500000 },
+      "house_floor_3": { "name": { "vi": "Sàn Gỗ Herringbone (nhà)", "en": "Herringbone wood floor (house)" }, "price": 500000 },
+      "house_floor_4": { "name": { "vi": "Sàn Đá Hoa Cương (nhà)", "en": "Polished granite floor (house)" }, "price": 500000 },
+      "house_floor_5": { "name": { "vi": "Sàn Đá Cẩm Thạch (nhà)", "en": "Marble floor (house)" }, "price": 500000 },
+      "house_floor_6": { "name": { "vi": "Sàn Cartago (nhà)", "en": "Cartago floor (house)" }, "price": 500000 },
+      "house_floor_7": { "name": { "vi": "Sàn Gạch Xen Kẽ (nhà)", "en": "Checkered tile floor (house)" }, "price": 500000 },
+      "house_floor_8": { "name": { "vi": "Sàn Đá Granite (nhà)", "en": "Granite floor (house)" }, "price": 500000 },
+      "house_wall_default": { "name": { "vi": "Tường Trắng 2 (nhà)", "en": "White wall 2 (house)" }, "price": 500000 },
+      "house_wall_1": { "name": { "vi": "Tường Trắng (nhà)", "en": "White wall (house)" }, "price": 500000 },
+      "house_wall_2": { "name": { "vi": "Tường Gỗ (nhà)", "en": "Wood wall (house)" }, "price": 500000 },
+      "house_wall_3": { "name": { "vi": "Tường Đá Xanh (nhà)", "en": "Blue stone wall (house)" }, "price": 500000 },
+      "house_wall_4": { "name": { "vi": "Tường Gạch (nhà)", "en": "Brick wall (house)" }, "price": 500000 },
+      "house_wall_5": { "name": { "vi": "Tường Đá Medieval (nhà)", "en": "Medieval stone wall (house)" }, "price": 500000 },
+      "house_wall_6": { "name": { "vi": "Tường Gạch 2 (nhà)", "en": "Brick wall 2 (house)" }, "price": 500000 },
+      "house_wall_7": { "name": { "vi": "Tường Đá Cẩm Thạch (nhà)", "en": "Marble wall (house)" }, "price": 500000 },
+      "house_wall_8": { "name": { "vi": "Tường Vàng (nhà)", "en": "Yellow wall (house)" }, "price": 500000 },
+      "house_wall_9": { "name": { "vi": "Tường Gỗ 2 (nhà)", "en": "Wood wall 2 (house)" }, "price": 500000 }
+    }
+  },
+  "balances": {
+    "money": { "label": { "vi": "Tiền", "en": "Money" }, "start": 1000000, "min": 0, "visibility": "private" },
+    "loan": {
+      "label": { "vi": "Nợ gốc đang vay", "en": "Outstanding loan" },
+      "description": "Chặn vay quá 50 triệu mà chưa trả.",
+      "start": 0,
+      "min": 0,
+      "max": 50000000,
+      "visibility": "private"
+    },
+    "goods_value": {
+      "label": { "vi": "Giá trị hàng đã mua", "en": "Value of goods bought" },
+      "description": "Chặn hoàn tiền hoặc bán lại nhiều hơn số đã mua. Khởi điểm 2 triệu cho bàn ghế có sẵn trong quán.",
+      "start": 2000000,
+      "min": 0,
+      "visibility": "private"
+    }
+  },
+  "events": {
+    "save.started": {
+      "description": "Bấm Chơi mới: bản chơi cũ bị ghi đè, tiền và đồ đã mua về ban đầu, thống kê giữ nguyên.",
+      "priority": true,
+      "payload": {},
+      "rateLimits": [{ "max": 20, "perSeconds": 86400 }],
+      "resets": { "balances": ["money", "loan", "goods_value"], "collections": ["upgrades", "decor", "staff"] }
+    },
+    "day.started": { "description": "Sang ngày mới.", "payload": {}, "rateLimits": [{ "max": 5, "perSeconds": 600 }] },
+    "order.paid": {
+      "description": "Thu tiền một dĩa cơm.",
+      "payload": {
+        "dishId": { "type": "string", "catalog": "dishes" },
+        "price": { "type": "integer", "minimum": 1000, "maximum": 176000, "maximumFrom": { "catalog": "dishes", "key": "dishId", "property": "maxPrice" } },
+        "tip": { "type": "integer", "minimum": 0, "maximum": 50000 }
+      },
+      "rateLimits": [{ "max": 15, "perSeconds": 60 }, { "max": 1500, "perSeconds": 86400 }],
+      "balanceChanges": [{ "balance": "money", "op": "add", "amount": { "field": "price" } }, { "balance": "money", "op": "add", "amount": { "field": "tip" } }]
+    },
+    "review.received": {
+      "description": "Khách đánh giá quán.",
+      "payload": { "stars": { "type": "number", "minimum": 1, "maximum": 5 } },
+      "rateLimits": [{ "max": 20, "perSeconds": 60 }]
+    },
+    "thief.caught": {
+      "description": "Bắt được kẻ ăn quỵt và lấy lại tiền món.",
+      "payload": {
+        "dishId": { "type": "string", "catalog": "dishes" },
+        "price": { "type": "integer", "minimum": 1000, "maximum": 176000, "maximumFrom": { "catalog": "dishes", "key": "dishId", "property": "maxPrice" } }
+      },
+      "rateLimits": [{ "max": 5, "perSeconds": 60 }, { "max": 200, "perSeconds": 86400 }],
+      "balanceChanges": [{ "balance": "money", "op": "add", "amount": { "field": "price" } }]
+    },
+    "inspection.completed": {
+      "description": "Thanh tra vệ sinh: sạch thưởng 500.000, bẩn phạt 2.000.000.",
+      "payload": { "result": { "type": "string", "enum": ["clean", "warning", "fined"] } },
+      "rateLimits": [{ "max": 3, "perSeconds": 600 }],
+      "balanceChanges": [
+        { "balance": "money", "op": "add", "amount": { "value": 500000 }, "when": { "field": "result", "equals": "clean" } },
+        {
+          "balance": "money",
+          "op": "subtract",
+          "amount": { "value": 2000000 },
+          "ifInsufficient": "takeAvailable",
+          "when": { "field": "result", "equals": "fined" }
+        }
+      ]
+    },
+    "ingredient.purchased": {
+      "description": "Mua nguyên liệu ở chợ.",
+      "priority": true,
+      "payload": { "ingredientId": { "type": "string", "catalog": "ingredients" }, "quantity": { "type": "integer", "minimum": 1, "maximum": 100 } },
+      "rateLimits": [{ "max": 30, "perSeconds": 60 }],
+      "balanceChanges": [
+        {
+          "balance": "money",
+          "op": "subtract",
+          "amount": { "from": { "catalog": "ingredients", "key": "ingredientId", "property": "price" }, "times": "quantity" }
+        }
+      ]
+    },
+    "shop.ordered": {
+      "description": "Đặt mua bàn ghế, đèn, xe.",
+      "priority": true,
+      "payload": { "itemId": { "type": "string", "catalog": "shop_items" } },
+      "rateLimits": [{ "max": 30, "perSeconds": 60 }],
+      "balanceChanges": [
+        { "balance": "money", "op": "subtract", "amount": { "from": { "catalog": "shop_items", "key": "itemId", "property": "price" } } },
+        { "balance": "goods_value", "op": "add", "amount": { "from": { "catalog": "shop_items", "key": "itemId", "property": "price" } } }
+      ]
+    },
+    "shop.refunded": {
+      "description": "Hoàn tiền thùng hàng chưa mở khi qua ngày.",
+      "payload": { "itemId": { "type": "string", "catalog": "shop_items" } },
+      "rateLimits": [{ "max": 30, "perSeconds": 60 }],
+      "balanceChanges": [
+        { "balance": "goods_value", "op": "subtract", "amount": { "from": { "catalog": "shop_items", "key": "itemId", "property": "price" } } },
+        { "balance": "money", "op": "add", "amount": { "from": { "catalog": "shop_items", "key": "itemId", "property": "price" } } }
+      ]
+    },
+    "shop.resold": {
+      "description": "Bán lại đồ cũ với 70% giá gốc.",
+      "payload": { "itemId": { "type": "string", "catalog": "shop_items" } },
+      "rateLimits": [{ "max": 30, "perSeconds": 60 }],
+      "balanceChanges": [
+        { "balance": "goods_value", "op": "subtract", "amount": { "from": { "catalog": "shop_items", "key": "itemId", "property": "price" } } },
+        { "balance": "money", "op": "add", "amount": { "from": { "catalog": "shop_items", "key": "itemId", "property": "price" }, "factor": 0.7 } }
+      ]
+    },
+    "upgrade.purchased": {
+      "description": "Mua nâng cấp quán.",
+      "priority": true,
+      "payload": { "upgradeId": { "type": "string", "catalog": "upgrades" } },
+      "rateLimits": [{ "max": 10, "perSeconds": 60 }],
+      "rejectIfOwned": "upgrades",
+      "balanceChanges": [{ "balance": "money", "op": "subtract", "amount": { "from": { "catalog": "upgrades", "key": "upgradeId", "property": "price" } } }]
+    },
+    "decor.purchased": {
+      "description": "Mua sàn hoặc tường cho quán hay nhà.",
+      "priority": true,
+      "payload": { "decorId": { "type": "string", "catalog": "decor" } },
+      "rateLimits": [{ "max": 30, "perSeconds": 60 }],
+      "rejectIfOwned": "decor",
+      "balanceChanges": [{ "balance": "money", "op": "subtract", "amount": { "from": { "catalog": "decor", "key": "decorId", "property": "price" } } }]
+    },
+    "staff.hired": {
+      "description": "Thuê nhân viên. Thuê không mất tiền, trả lương theo ngày.",
+      "payload": { "staffId": { "type": "string", "catalog": "staff" } },
+      "rateLimits": [{ "max": 30, "perSeconds": 60 }]
+    },
+    "staff.wage_paid": {
+      "description": "Trả lương ngày cho một nhân viên.",
+      "payload": { "staffId": { "type": "string", "catalog": "staff" } },
+      "rateLimits": [{ "max": 15, "perSeconds": 600 }],
+      "balanceChanges": [{ "balance": "money", "op": "subtract", "amount": { "from": { "catalog": "staff", "key": "staffId", "property": "dailyWage" } } }]
+    },
+    "loan.taken": {
+      "description": "Vay tiền.",
+      "priority": true,
+      "payload": { "amount": { "type": "integer", "minimum": 1000000, "maximum": 50000000 }, "termDays": { "type": "integer", "minimum": 3, "maximum": 14 } },
+      "rateLimits": [{ "max": 5, "perSeconds": 600 }],
+      "balanceChanges": [{ "balance": "loan", "op": "add", "amount": { "field": "amount" } }, { "balance": "money", "op": "add", "amount": { "field": "amount" } }]
+    },
+    "loan.repaid": {
+      "description": "Trả hết nợ gốc và lãi.",
+      "priority": true,
+      "payload": {
+        "principal": { "type": "integer", "minimum": 1000000, "maximum": 50000000 },
+        "interest": { "type": "integer", "minimum": 0, "maximum": 1000000000 }
+      },
+      "rateLimits": [{ "max": 5, "perSeconds": 600 }],
+      "balanceChanges": [
+        { "balance": "loan", "op": "subtract", "amount": { "field": "principal" } },
+        { "balance": "money", "op": "subtract", "amount": { "field": "principal" } },
+        { "balance": "money", "op": "subtract", "amount": { "field": "interest" } }
+      ]
+    },
+    "bills.paid": {
+      "description": "Trả hóa đơn điện, nước, rác.",
+      "payload": { "amount": { "type": "integer", "minimum": 0, "maximum": 50000000 } },
+      "rateLimits": [{ "max": 5, "perSeconds": 600 }],
+      "balanceChanges": [{ "balance": "money", "op": "subtract", "amount": { "field": "amount" } }]
+    },
+    "protection.paid": {
+      "description": "Nộp tiền bảo kê cho giang hồ.",
+      "payload": { "amount": { "type": "integer", "minimum": 500000, "maximum": 1500000 } },
+      "rateLimits": [{ "max": 5, "perSeconds": 600 }],
+      "balanceChanges": [{ "balance": "money", "op": "subtract", "amount": { "field": "amount" } }]
+    },
+    "player.knocked_out": {
+      "description": "Bị đánh gục và mất tiền.",
+      "payload": { "amount": { "type": "integer", "minimum": 0, "maximum": 1500000 } },
+      "rateLimits": [{ "max": 5, "perSeconds": 600 }],
+      "balanceChanges": [{ "balance": "money", "op": "subtract", "amount": { "field": "amount" }, "ifInsufficient": "takeAvailable" }]
+    },
+    "bet.settled": {
+      "description": "Kết thúc một ván xì dách hoặc tài xỉu. Phải đủ tiền cược mới tính thắng.",
+      "payload": {
+        "game": { "type": "string", "enum": ["blackjack", "taixiu"] },
+        "stake": { "type": "integer", "minimum": 1, "maximum": 2000000000 },
+        "result": { "type": "string", "enum": ["win", "draw", "lose"] }
+      },
+      "rateLimits": [{ "max": 60, "perSeconds": 60 }],
+      "balanceChanges": [
+        { "balance": "money", "op": "subtract", "amount": { "field": "stake" } },
+        { "balance": "money", "op": "add", "amount": { "field": "stake", "factor": 2 }, "when": { "field": "result", "equals": "win" } },
+        { "balance": "money", "op": "add", "amount": { "field": "stake" }, "when": { "field": "result", "equals": "draw" } }
+      ]
+    },
+    "relief.received": {
+      "description": "Nhận trợ cấp 50.000 khi hết tiền.",
+      "payload": {},
+      "rateLimits": [{ "max": 5, "perSeconds": 86400 }],
+      "balanceChanges": [{ "balance": "money", "op": "add", "amount": { "value": 50000 } }]
+    },
+    "investment.bought": {
+      "description": "Mua coin hoặc cổ phiếu trong game.",
+      "payload": { "kind": { "type": "string", "enum": ["coin", "stock"] }, "amount": { "type": "integer", "minimum": 1, "maximum": 2000000000 } },
+      "rateLimits": [{ "max": 60, "perSeconds": 60 }],
+      "balanceChanges": [{ "balance": "money", "op": "subtract", "amount": { "field": "amount" } }]
+    },
+    "investment.sold": {
+      "description": "Bán coin hoặc cổ phiếu. Server không biết giá trong game nên tin số tiền game gửi; chấp nhận vì Cơm Tấm là game thử.",
+      "payload": { "kind": { "type": "string", "enum": ["coin", "stock"] }, "revenue": { "type": "integer", "minimum": 0, "maximum": 2000000000 } },
+      "rateLimits": [{ "max": 60, "perSeconds": 60 }],
+      "balanceChanges": [{ "balance": "money", "op": "add", "amount": { "field": "revenue" } }]
+    },
+    "pool.won": { "description": "Thắng một ván bi-a.", "payload": {}, "rateLimits": [{ "max": 5, "perSeconds": 600 }] }
+  },
+  "statistics": {
+    "days_played": { "label": { "vi": "Số ngày mở quán", "en": "Days played" }, "aggregation": "counter", "event": "day.started", "visibility": "public" },
+    "customers_served": { "label": { "vi": "Số khách đã phục vụ", "en": "Customers served" }, "aggregation": "counter", "event": "order.paid", "visibility": "public" },
+    "total_revenue": {
+      "label": { "vi": "Tổng tiền bán cơm", "en": "Total food sales" },
+      "aggregation": "sum",
+      "event": "order.paid",
+      "field": "price",
+      "visibility": "public"
+    },
+    "highest_order_price": {
+      "label": { "vi": "Dĩa cơm giá cao nhất", "en": "Highest dish price" },
+      "aggregation": "max",
+      "event": "order.paid",
+      "field": "price",
+      "visibility": "public"
+    },
+    "reviews_received": { "label": { "vi": "Số lượt đánh giá", "en": "Reviews received" }, "aggregation": "counter", "event": "review.received", "visibility": "public" },
+    "review_score_total": {
+      "label": { "vi": "Tổng số sao", "en": "Total review score" },
+      "aggregation": "sum",
+      "event": "review.received",
+      "field": "stars",
+      "visibility": "private"
+    },
+    "five_star_reviews": {
+      "label": { "vi": "Số đánh giá 5 sao", "en": "Five-star reviews" },
+      "aggregation": "counter",
+      "event": "review.received",
+      "when": { "field": "stars", "atLeast": 5 },
+      "visibility": "public"
+    },
+    "inspections_passed": {
+      "label": { "vi": "Số lần đạt thanh tra", "en": "Inspections passed" },
+      "aggregation": "counter",
+      "event": "inspection.completed",
+      "when": { "field": "result", "equals": "clean" },
+      "visibility": "public"
+    },
+    "thieves_caught": { "label": { "vi": "Số kẻ ăn quỵt bắt được", "en": "Thieves caught" }, "aggregation": "counter", "event": "thief.caught", "visibility": "public" },
+    "pool_wins": { "label": { "vi": "Số ván bi-a thắng", "en": "Pool games won" }, "aggregation": "counter", "event": "pool.won", "visibility": "public" }
+  },
+  "collections": {
+    "upgrades": {
+      "label": { "vi": "Nâng cấp quán", "en": "Restaurant upgrades" },
+      "catalog": "upgrades",
+      "event": "upgrade.purchased",
+      "field": "upgradeId",
+      "visibility": "public"
+    },
+    "decor": { "label": { "vi": "Trang trí", "en": "Decorations" }, "catalog": "decor", "event": "decor.purchased", "field": "decorId", "visibility": "public" },
+    "staff": {
+      "label": { "vi": "Nhân viên đã thuê", "en": "Staff hired" },
+      "catalog": "staff",
+      "event": "staff.hired",
+      "field": "staffId",
+      "visibility": "public"
+    }
+  }
+}

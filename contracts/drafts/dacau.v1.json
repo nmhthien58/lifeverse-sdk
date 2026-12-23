@@ -1,0 +1,48 @@
+{
+  "$schema": "../schemas/profile-contract.schema.json",
+  "gameId": "dacau",
+  "version": 1,
+  "name": { "vi": "Đá Cầu Công Viên (nháp)", "en": "Park Shuttlecock (draft)" },
+  "catalogs": {
+    "parks": {
+      "tao_dan": { "name": { "vi": "Công viên Tao Đàn", "en": "Tao Dan Park" } },
+      "gia_dinh": { "name": { "vi": "Công viên Gia Định", "en": "Gia Dinh Park" } }
+    }
+  },
+  "events": {
+    "match.finished": {
+      "description": "Kết thúc một trận.",
+      "payload": {
+        "parkId": { "type": "string", "catalog": "parks" },
+        "result": { "type": "string", "enum": ["win", "lose"] },
+        "bestStreak": { "type": "integer", "minimum": 0, "maximum": 500 }
+      },
+      "rateLimits": [{ "max": 5, "perSeconds": 60 }]
+    }
+  },
+  "statistics": {
+    "matches_won": {
+      "label": { "vi": "Số trận thắng", "en": "Matches won" },
+      "aggregation": "counter",
+      "event": "match.finished",
+      "when": { "field": "result", "equals": "win" },
+      "visibility": "public"
+    },
+    "best_streak": {
+      "label": { "vi": "Chuỗi tâng dài nhất", "en": "Best streak" },
+      "aggregation": "max",
+      "event": "match.finished",
+      "field": "bestStreak",
+      "visibility": "public"
+    }
+  },
+  "collections": {
+    "parks": {
+      "label": { "vi": "Công viên đã chơi", "en": "Parks visited" },
+      "catalog": "parks",
+      "event": "match.finished",
+      "field": "parkId",
+      "visibility": "public"
+    }
+  }
+}

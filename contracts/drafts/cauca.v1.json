@@ -1,0 +1,69 @@
+{
+  "$schema": "../schemas/profile-contract.schema.json",
+  "gameId": "cauca",
+  "version": 1,
+  "name": { "vi": "Câu Cá Miền Tây (nháp)", "en": "Mekong Fishing (draft)" },
+  "catalogs": {
+    "fish": {
+      "ca_loc": { "name": { "vi": "Cá lóc", "en": "Snakehead" }, "pricePerGram": 70, "maxGrams": 5000 },
+      "ca_tra": { "name": { "vi": "Cá tra", "en": "Striped catfish" }, "pricePerGram": 35, "maxGrams": 15000 },
+      "ca_ro_dong": { "name": { "vi": "Cá rô đồng", "en": "Climbing perch" }, "pricePerGram": 90, "maxGrams": 400 }
+    },
+    "areas": {
+      "kinh_rach": { "name": { "vi": "Kênh rạch", "en": "Canal" }, "price": 0 },
+      "song_hau": { "name": { "vi": "Sông Hậu", "en": "Hau River" }, "price": 800000 }
+    }
+  },
+  "balances": {
+    "money": { "label": { "vi": "Tiền", "en": "Money" }, "start": 100000, "min": 0, "visibility": "private" },
+    "fish_stock_grams": { "label": { "vi": "Cá trong giỏ (gram)", "en": "Fish in basket (grams)" }, "start": 0, "min": 0, "visibility": "private" }
+  },
+  "events": {
+    "fish.caught": {
+      "description": "Câu được một con cá.",
+      "payload": {
+        "speciesId": { "type": "string", "catalog": "fish" },
+        "grams": { "type": "integer", "minimum": 50, "maximum": 15000, "maximumFrom": { "catalog": "fish", "key": "speciesId", "property": "maxGrams" } }
+      },
+      "rateLimits": [{ "max": 10, "perSeconds": 60 }],
+      "balanceChanges": [{ "balance": "fish_stock_grams", "op": "add", "amount": { "field": "grams" } }]
+    },
+    "fish.sold": {
+      "description": "Bán cá theo gram.",
+      "payload": { "speciesId": { "type": "string", "catalog": "fish" }, "grams": { "type": "integer", "minimum": 50, "maximum": 15000 } },
+      "rateLimits": [{ "max": 30, "perSeconds": 60 }],
+      "balanceChanges": [
+        { "balance": "fish_stock_grams", "op": "subtract", "amount": { "field": "grams" } },
+        { "balance": "money", "op": "add", "amount": { "from": { "catalog": "fish", "key": "speciesId", "property": "pricePerGram" }, "times": "grams" } }
+      ]
+    },
+    "area.unlocked": {
+      "description": "Mở khu câu mới.",
+      "priority": true,
+      "payload": { "areaId": { "type": "string", "catalog": "areas" } },
+      "rateLimits": [{ "max": 5, "perSeconds": 60 }],
+      "rejectIfOwned": "areas",
+      "balanceChanges": [{ "balance": "money", "op": "subtract", "amount": { "from": { "catalog": "areas", "key": "areaId", "property": "price" } } }]
+    }
+  },
+  "statistics": {
+    "fish_caught": { "label": { "vi": "Số cá câu được", "en": "Fish caught" }, "aggregation": "counter", "event": "fish.caught", "visibility": "public" },
+    "heaviest_fish": {
+      "label": { "vi": "Con cá nặng nhất (gram)", "en": "Heaviest fish (grams)" },
+      "aggregation": "max",
+      "event": "fish.caught",
+      "field": "grams",
+      "visibility": "public"
+    }
+  },
+  "collections": {
+    "species": { "label": { "vi": "Các loài cá", "en": "Fish species" }, "catalog": "fish", "event": "fish.caught", "field": "speciesId", "visibility": "public" },
+    "areas": {
+      "label": { "vi": "Khu câu đã mở", "en": "Areas unlocked" },
+      "catalog": "areas",
+      "event": "area.unlocked",
+      "field": "areaId",
+      "visibility": "public"
+    }
+  }
+}

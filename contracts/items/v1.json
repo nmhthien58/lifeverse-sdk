@@ -1,0 +1,75 @@
+{
+  "$schema": "../schemas/item-catalogue.schema.json",
+  "version": 1,
+  "status": "draft",
+  "games": { "comtam": { "sharedCharacter": false } },
+  "items": {
+    "lifeverse.short-hair": {
+      "name": { "vi": "Tóc ngắn", "en": "Short hair" },
+      "type": "cosmetic",
+      "slot": "hair",
+      "assets": { "m": "Hair_M_Short_01", "f": "Hair_F_Short_01" },
+      "hidesRegions": [],
+      "recolorable": false,
+      "starter": true
+    },
+    "lifeverse.tshirt": {
+      "name": { "vi": "Áo thun", "en": "T-shirt" },
+      "type": "cosmetic",
+      "slot": "top",
+      "assets": { "m": "Top_M_TShirt_01", "f": "Top_F_TShirt_01" },
+      "hidesRegions": ["Torso"],
+      "recolorable": true,
+      "defaultColorId": "white",
+      "starter": true
+    },
+    "lifeverse.jeans": {
+      "name": { "vi": "Quần jean", "en": "Jeans" },
+      "type": "cosmetic",
+      "slot": "bottom",
+      "assets": { "m": "Bottom_M_Jeans_01", "f": "Bottom_F_Jeans_01" },
+      "hidesRegions": ["Pelvis", "UpperLegs", "LowerLegs"],
+      "recolorable": true,
+      "defaultColorId": "denim",
+      "starter": true
+    },
+    "lifeverse.honeycomb-sandals": {
+      "name": { "vi": "Dép tổ ong", "en": "Honeycomb sandals" },
+      "type": "cosmetic",
+      "slot": "shoes",
+      "assets": { "m": "Shoes_U_DepToOng_01", "f": "Shoes_U_DepToOng_01" },
+      "hidesRegions": [],
+      "recolorable": true,
+      "defaultColorId": "white",
+      "starter": true
+    },
+    "comtam.conical-hat": {
+      "name": { "vi": "Nón lá", "en": "Conical hat" },
+      "type": "cosmetic",
+      "slot": "hat",
+      "assets": { "m": "Hat_U_NonLa_01", "f": "Hat_U_NonLa_01" },
+      "hidesRegions": [],
+      "recolorable": false
+    },
+    "comtam.ba-ba-shirt": {
+      "name": { "vi": "Áo bà ba", "en": "Ba ba shirt" },
+      "type": "cosmetic",
+      "slot": "top",
+      "assets": { "m": "Top_M_BaBa_01", "f": "Top_F_BaBa_01" },
+      "hidesRegions": ["Torso", "UpperArms", "LowerArms"],
+      "recolorable": true,
+      "defaultColorId": "brown"
+    },
+    "comtam.helmet": {
+      "name": { "vi": "Nón bảo hiểm", "en": "Motorbike helmet" },
+      "type": "cosmetic",
+      "slot": "hat",
+      "assets": { "m": "Hat_U_NonBaoHiem_01", "f": "Hat_U_NonBaoHiem_01" },
+      "hidesRegions": [],
+      "recolorable": true,
+      "defaultColorId": "red",
+      "hidesHair": true
+    },
+    "comtam.rice-master": { "name": { "vi": "Huy hiệu Vua Cơm Tấm", "en": "Broken Rice Master badge" }, "type": "badge" }
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "profile-contract.schema.json",
+  "title": "LifeVerse Profile Contract",
+  "description": "Mẫu của file contract mà mỗi game phải viết. Backend đọc file này để kiểm tra sự kiện và tính số liệu, không viết code riêng cho từng game.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["gameId", "version", "name", "events", "statistics"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "gameId": { "type": "string", "pattern": "^[a-z][a-z0-9]{2,29}$" },
+    "version": { "description": "1, 2, 3... Phiên bản đã phát hành thì không sửa, muốn đổi phải ra phiên bản mới.", "type": "integer", "minimum": 1 },
+    "name": { "$ref": "#/$defs/label" },
+    "catalogs": {
+      "description": "Các danh sách cố định của game (món ăn, nâng cấp, loài cá...) kèm giá hoặc giới hạn. Server lấy giá ở đây, không lấy từ game.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "propertyNames": { "$ref": "#/$defs/id" },
+        "additionalProperties": {
+          "type": "object",
+          "required": ["name"],
+          "properties": { "name": { "$ref": "#/$defs/label" } },
+          "additionalProperties": { "type": "number" }
+        }
+      }
+    },
+    "balances": {
+      "description": "Số dư do server giữ, có cộng và trừ (tiền, khoản nợ...).",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "start", "min", "visibility"],
+        "properties": {
+          "label": { "$ref": "#/$defs/label" },
+          "description": { "type": "string" },
+          "start": { "description": "Giá trị khi người chơi bắt đầu.", "type": "integer" },
+          "min": { "type": "integer" },
+          "max": { "type": "integer" },
+          "visibility": { "$ref": "#/$defs/visibility" }
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+        "not": { "description": "Các tiền tố dành riêng cho nền tảng.", "pattern": "^(session|game|item|avatar|reward|platform)\\." }
+      },
+      "additionalProperties": { "$ref": "#/$defs/event" }
+    },
+    "statistics": {
+      "description": "Số liệu server tự tính từ sự kiện.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/statistic" }
+    },
+    "collections": {
+      "description": "Bộ sưu tập: tập hợp các phần tử lấy từ một danh sách cố định.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "catalog", "event", "field", "visibility"],
+        "properties": {
+          "label": { "$ref": "#/$defs/label" },
+          "catalog": { "description": "Danh sách các phần tử hợp lệ.", "$ref": "#/$defs/id" },
+          "event": { "type": "string" },
+          "field": { "type": "string" },
+          "when": { "$ref": "#/$defs/condition" },
+          "visibility": { "$ref": "#/$defs/visibility" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,49}$" },
+    "label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vi", "en"],
+      "properties": {
+        "vi": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "en": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "visibility": { "description": "public: game khác đọc được. private: chỉ game này và chính người chơi thấy.", "enum": ["public", "private"] },
+    "condition": {
+      "description": "Chỉ áp dụng khi trường này bằng (equals) hoặc từ mức này trở lên (atLeast).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field"],
+      "properties": {
+        "field": { "type": "string" },
+        "equals": { "type": ["string", "number", "boolean"] },
+        "atLeast": { "type": "number" }
+      },
+      "oneOf": [{ "required": ["equals"] }, { "required": ["atLeast"] }]
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "payload", "rateLimits"],
+      "properties": {
+        "description": { "type": "string" },
+        "priority": { "description": "true: SDK gửi ngay, không chờ gom lô.", "type": "boolean", "default": false },
+        "payload": {
+          "description": "Các trường dữ liệu. Mọi trường đều bắt buộc; trường không khai báo thì bị từ chối.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]{0,49}$" },
+          "additionalProperties": { "$ref": "#/$defs/field" }
+        },
+        "rateLimits": {
+          "description": "Số sự kiện tối đa trong một khoảng thời gian, tính theo occurredAt.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["max", "perSeconds"],
+            "properties": {
+              "max": { "type": "integer", "minimum": 1 },
+              "perSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 }
+            }
+          }
+        },
+        "rejectIfOwned": {
+          "description": "Từ chối nếu phần tử đã có trong bộ sưu tập này (mua trùng).",
+          "$ref": "#/$defs/id"
+        },
+        "resets": {
+          "description": "Đưa các số dư về start và làm trống các bộ sưu tập này (người chơi bấm Chơi mới). Thống kê không bị xóa.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "balances": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+            "collections": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }
+          }
+        },
+        "balanceChanges": {
+          "description": "Các thay đổi số dư, làm lần lượt từ trên xuống. Một bước không hợp lệ thì cả sự kiện bị từ chối.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["balance", "op", "amount"],
+            "properties": {
+              "balance": { "$ref": "#/$defs/id" },
+              "op": { "enum": ["add", "subtract"] },
+              "amount": { "$ref": "#/$defs/amount" },
+              "ifInsufficient": {
+                "description": "Khi trừ mà không đủ. reject: từ chối sự kiện. takeAvailable: trừ hết phần đang có.",
+                "enum": ["reject", "takeAvailable"],
+                "default": "reject"
+              },
+              "when": { "$ref": "#/$defs/condition" }
+            }
+          }
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["integer", "number", "boolean", "string"] },
+        "description": { "type": "string" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "maximumFrom": {
+          "description": "Giới hạn trên lấy từ một danh sách, tùy theo phần tử (ví dụ giá trần của từng món).",
+          "$ref": "#/$defs/catalogValue"
+        },
+        "enum": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "catalog": { "description": "Giá trị phải là mã có trong danh sách này.", "$ref": "#/$defs/id" }
+      },
+      "allOf": [
+        {
+          "$comment": "Số phải có giới hạn để server chặn giá trị vô lý.",
+          "if": { "properties": { "type": { "enum": ["integer", "number"] } } },
+          "then": { "required": ["minimum", "maximum"], "properties": { "enum": false, "catalog": false } }
+        },
+        {
+          "$comment": "Không cho chuỗi tự do: tránh dữ liệu cá nhân lọt vào ledger (BR-67).",
+          "if": { "properties": { "type": { "const": "string" } } },
+          "then": { "oneOf": [{ "required": ["enum"] }, { "required": ["catalog"] }] }
+        }
+      ]
+    },
+    "catalogValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalog", "key", "property"],
+      "properties": {
+        "catalog": { "$ref": "#/$defs/id" },
+        "key": { "description": "Trường payload chứa mã phần tử.", "type": "string" },
+        "property": { "description": "Thuộc tính cần lấy, ví dụ price.", "type": "string" }
+      }
+    },
+    "amount": {
+      "description": "Số tiền: một số cố định (value), lấy từ payload (field) hoặc lấy từ danh sách (from). Có thể nhân thêm với một trường (times) và một hệ số (factor), rồi làm tròn đến số nguyên gần nhất.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": { "type": "integer", "minimum": 0 },
+        "field": { "type": "string" },
+        "from": { "$ref": "#/$defs/catalogValue" },
+        "times": { "type": "string" },
+        "factor": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "oneOf": [{ "required": ["value"] }, { "required": ["field"] }, { "required": ["from"] }]
+    },
+    "statistic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "aggregation", "event", "visibility"],
+      "properties": {
+        "label": { "$ref": "#/$defs/label" },
+        "aggregation": { "description": "counter: đếm số sự kiện. sum: cộng dồn một trường. max: giữ giá trị lớn nhất.", "enum": ["counter", "sum", "max"] },
+        "event": { "type": "string" },
+        "field": { "type": "string" },
+        "when": { "$ref": "#/$defs/condition" },
+        "visibility": { "$ref": "#/$defs/visibility" }
+      },
+      "if": { "properties": { "aggregation": { "const": "counter" } } },
+      "then": { "properties": { "field": false } },
+      "else": { "required": ["field"] }
+    }
+  }
+}

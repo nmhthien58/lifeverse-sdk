@@ -1,0 +1,126 @@
+{
+  "contract": "v1.json",
+  "description": "Mỗi tình huống bắt đầu với người chơi mới. Backend phải cho ra đúng kết quả này. \"at\" là giây kể từ đầu tình huống; không ghi thì cách sự kiện trước 10 giây.",
+  "scenarios": [
+    {
+      "name": "Bán cơm, được đánh giá, mua nguyên liệu",
+      "events": [
+        { "type": "order.paid", "payload": { "dishId": "com_suon", "price": 35000, "tip": 0 }, "result": "accepted" },
+        { "type": "review.received", "payload": { "stars": 5 }, "result": "accepted" },
+        { "type": "ingredient.purchased", "payload": { "ingredientId": "thit_song", "quantity": 10 }, "result": "accepted" }
+      ],
+      "expect": {
+        "balances": { "money": 915000 },
+        "statistics": { "customers_served": 1, "total_revenue": 35000, "five_star_reviews": 1 }
+      }
+    },
+    {
+      "name": "Sửa tiền trên máy rồi mua đồ: server chỉ có 1 triệu nên từ chối",
+      "events": [
+        { "type": "upgrade.purchased", "payload": { "upgradeId": "mo_rong_2" }, "result": "rejected", "reason": "INSUFFICIENT_BALANCE" }
+      ],
+      "expect": { "balances": { "money": 1000000 }, "collections": { "upgrades": [] } }
+    },
+    {
+      "name": "Sửa giá một dĩa cơm thành 5 triệu",
+      "events": [
+        { "type": "order.paid", "payload": { "dishId": "com_suon", "price": 5000000, "tip": 0 }, "result": "rejected", "reason": "INVALID_PAYLOAD" },
+        { "type": "order.paid", "payload": { "dishId": "com_suon", "price": 150000, "tip": 0 }, "result": "rejected", "reason": "INVALID_PAYLOAD" }
+      ],
+      "expect": { "balances": { "money": 1000000 }, "statistics": { "customers_served": 0 } }
+    },
+    {
+      "name": "Gửi lại cùng một sự kiện do mất mạng: chỉ cộng một lần",
+      "events": [
+        { "id": "a", "type": "order.paid", "payload": { "dishId": "com_suon", "price": 30000, "tip": 0 }, "result": "accepted" },
+        { "id": "a", "type": "order.paid", "payload": { "dishId": "com_suon", "price": 30000, "tip": 0 }, "result": "duplicate" }
+      ],
+      "expect": { "balances": { "money": 1030000 }, "statistics": { "customers_served": 1 } }
+    },
+    {
+      "name": "Vay tiền, mua nâng cấp, mua trùng bị từ chối, trả nợ",
+      "events": [
+        { "type": "loan.taken", "payload": { "amount": 5000000, "termDays": 7 }, "result": "accepted" },
+        { "type": "upgrade.purchased", "payload": { "upgradeId": "mo_rong_1" }, "result": "accepted" },
+        { "type": "upgrade.purchased", "payload": { "upgradeId": "mo_rong_1" }, "result": "rejected", "reason": "ALREADY_OWNED" },
+        { "type": "loan.repaid", "payload": { "principal": 5000000, "interest": 500000 }, "result": "rejected", "reason": "INSUFFICIENT_BALANCE" }
+      ],
+      "expect": { "balances": { "money": 4000000, "loan": 5000000 }, "collections": { "upgrades": ["mo_rong_1"] } }
+    },
+    {
+      "name": "Vay quá 50 triệu",
+      "events": [
+        { "type": "loan.taken", "payload": { "amount": 50000000, "termDays": 14 }, "result": "accepted" },
+        { "type": "loan.taken", "payload": { "amount": 1000000, "termDays": 3 }, "result": "rejected", "reason": "BALANCE_LIMIT" }
+      ],
+      "expect": { "balances": { "money": 51000000, "loan": 50000000 } }
+    },
+    {
+      "name": "Hoàn tiền và bán lại không thể vượt số hàng đã mua",
+      "events": [
+        { "type": "shop.ordered", "payload": { "itemId": "ban_inox" }, "result": "accepted" },
+        { "type": "shop.resold", "payload": { "itemId": "ban_inox" }, "result": "accepted" },
+        { "type": "shop.refunded", "payload": { "itemId": "xe_honda" }, "result": "rejected", "reason": "INSUFFICIENT_BALANCE" }
+      ],
+      "expect": { "balances": { "money": 880000, "goods_value": 2000000 } }
+    },
+    {
+      "name": "Bị phạt khi không đủ 2 triệu: trừ hết số đang có",
+      "events": [
+        { "type": "inspection.completed", "payload": { "result": "fined" }, "result": "accepted" }
+      ],
+      "expect": { "balances": { "money": 0 }, "statistics": { "inspections_passed": 0 } }
+    },
+    {
+      "name": "Cược: thắng được thêm tiền cược, không đủ tiền cược thì không tính",
+      "events": [
+        { "type": "bet.settled", "payload": { "game": "blackjack", "stake": 1000000, "result": "win" }, "result": "accepted" },
+        { "type": "bet.settled", "payload": { "game": "taixiu", "stake": 1000000, "result": "lose" }, "result": "accepted" },
+        { "type": "bet.settled", "payload": { "game": "taixiu", "stake": 1000000, "result": "lose" }, "result": "accepted" },
+        { "type": "bet.settled", "payload": { "game": "taixiu", "stake": 1000000, "result": "win" }, "result": "rejected", "reason": "INSUFFICIENT_BALANCE" }
+      ],
+      "expect": { "balances": { "money": 0 } }
+    },
+    {
+      "name": "Tài xỉu và coin không giới hạn: cược hết tiền, bán coin lời lớn",
+      "events": [
+        { "type": "bet.settled", "payload": { "game": "taixiu", "stake": 1000000, "result": "win" }, "result": "accepted" },
+        { "type": "bet.settled", "payload": { "game": "taixiu", "stake": 2000000, "result": "win" }, "result": "accepted" },
+        { "type": "investment.bought", "payload": { "kind": "coin", "amount": 4000000 }, "result": "accepted" },
+        { "type": "investment.sold", "payload": { "kind": "coin", "revenue": 50000000 }, "result": "accepted" }
+      ],
+      "expect": { "balances": { "money": 50000000 } }
+    },
+    {
+      "name": "Gửi quá nhanh: vượt 3 lần thanh tra trong 10 phút",
+      "events": [
+        { "type": "inspection.completed", "payload": { "result": "clean" }, "result": "accepted" },
+        { "type": "inspection.completed", "payload": { "result": "clean" }, "result": "accepted" },
+        { "type": "inspection.completed", "payload": { "result": "clean" }, "result": "accepted" },
+        { "type": "inspection.completed", "payload": { "result": "clean" }, "result": "rejected", "reason": "RATE_LIMIT" },
+        { "at": 700, "type": "inspection.completed", "payload": { "result": "clean" }, "result": "accepted" }
+      ],
+      "expect": { "balances": { "money": 3000000 }, "statistics": { "inspections_passed": 4 } }
+    },
+    {
+      "name": "Bấm Chơi mới: tiền và nâng cấp về ban đầu, thống kê còn nguyên",
+      "events": [
+        { "type": "loan.taken", "payload": { "amount": 3000000, "termDays": 3 }, "result": "accepted" },
+        { "type": "upgrade.purchased", "payload": { "upgradeId": "mo_rong_1" }, "result": "accepted" },
+        { "type": "order.paid", "payload": { "dishId": "com_suon_cha", "price": 40000, "tip": 0 }, "result": "accepted" },
+        { "type": "save.started", "payload": {}, "result": "accepted" },
+        { "type": "loan.taken", "payload": { "amount": 1000000, "termDays": 3 }, "result": "accepted" },
+        { "type": "upgrade.purchased", "payload": { "upgradeId": "mo_rong_1" }, "result": "accepted" }
+      ],
+      "expect": { "balances": { "money": 0, "loan": 1000000 }, "statistics": { "customers_served": 1 }, "collections": { "upgrades": ["mo_rong_1"] } }
+    },
+    {
+      "name": "Loại sự kiện lạ và trường lạ",
+      "events": [
+        { "type": "money.added", "payload": { "amount": 999 }, "result": "rejected", "reason": "UNKNOWN_EVENT_TYPE" },
+        { "type": "day.started", "payload": { "money": 999 }, "result": "rejected", "reason": "INVALID_PAYLOAD" }
+      ],
+      "expect": { "balances": { "money": 1000000 }, "statistics": { "days_played": 0 } }
+    }
+  ]
+}

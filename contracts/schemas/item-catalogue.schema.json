@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "item-catalogue.schema.json",
+  "title": "LifeVerse item catalogue",
+  "description": "Danh mục vật phẩm dùng chung cho mọi game.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "status", "games", "items"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1 },
+    "status": { "enum": ["draft", "published"] },
+    "games": {
+      "description": "Mọi game LifeVerse. sharedCharacter true: game dùng nhân vật chung nên hiện được model quần áo. false: vật phẩm chỉ hiện dạng biểu tượng.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9]{2,29}$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sharedCharacter"],
+        "properties": { "sharedCharacter": { "type": "boolean" } }
+      }
+    },
+    "items": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "description": "<gameId>.<tên>. Đồ có sẵn cho mọi người dùng lifeverse.<tên>.", "pattern": "^[a-z][a-z0-9]{2,29}\\.[a-z0-9.-]+$", "maxLength": 80 },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "type"],
+        "properties": {
+          "name": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["vi", "en"],
+            "properties": { "vi": { "type": "string", "minLength": 1, "maxLength": 60 }, "en": { "type": "string", "minLength": 1, "maxLength": 60 } }
+          },
+          "type": { "description": "cosmetic: đồ mặc. collectible: vật sưu tập. badge: huy hiệu.", "enum": ["cosmetic", "collectible", "badge"] },
+          "slot": { "enum": ["hair", "top", "bottom", "shoes", "hat", "accessory"] },
+          "assets": {
+            "description": "Tên file model cho nhân vật nam (m) và nữ (f).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["m", "f"],
+            "properties": { "m": { "type": "string" }, "f": { "type": "string" } }
+          },
+          "hidesRegions": { "description": "Các vùng thân bị món đồ che kín, game ẩn đi để da không lòi ra.", "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+          "hidesHair": { "description": "Mũ che kín đầu thì ẩn tóc.", "type": "boolean", "default": false },
+          "recolorable": { "type": "boolean" },
+          "defaultColorId": { "type": "string" },
+          "starter": { "description": "Mọi tài khoản mới đều được tặng.", "type": "boolean", "default": false },
+          "retired": { "description": "Ngừng trao. Người đã có vẫn giữ.", "type": "boolean", "default": false },
+          "displayOverrides": {
+            "description": "Chỉ khai báo khi một game cần hiển thị khác mặc định.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["mode"],
+              "properties": {
+                "mode": { "description": "item: dùng model của vật phẩm khác. badge: chỉ hiện biểu tượng.", "enum": ["item", "badge"] },
+                "itemId": { "type": "string" }
+              },
+              "if": { "properties": { "mode": { "const": "item" } } },
+              "then": { "required": ["itemId"] },
+              "else": { "properties": { "itemId": false } }
+            }
+          }
+        },
+        "if": { "properties": { "type": { "const": "cosmetic" } } },
+        "then": { "required": ["slot", "assets", "hidesRegions", "recolorable"] },
+        "else": { "properties": { "slot": false, "assets": false, "hidesRegions": false, "hidesHair": false, "recolorable": false, "defaultColorId": false, "starter": false } }
+      }
+    }
+  }
+}

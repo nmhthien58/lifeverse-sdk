@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "event-envelope.schema.json",
+  "title": "LifeVerse event envelope",
+  "description": "Phần vỏ bắt buộc của mọi sự kiện mà mọi game gửi lên server. Người chơi KHÔNG nằm trong sự kiện: server lấy từ access token.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "type", "gameId", "schemaVersion", "sessionId", "sequence", "occurredAt", "client", "payload"],
+  "properties": {
+    "eventId": {
+      "description": "Mã riêng của sự kiện, SDK tạo một lần. Gửi lại sau khi mất mạng phải giữ nguyên mã này để server không cộng hai lần.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "description": "Loại sự kiện, khai báo trong contract của game hoặc là loại dùng chung (session.started, avatar.updated).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+      "maxLength": 80
+    },
+    "gameId": {
+      "description": "Phải khớp với game của client id trong access token.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]{2,29}$"
+    },
+    "schemaVersion": {
+      "description": "Phiên bản contract của game mà sự kiện này viết theo.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "sessionId": {
+      "description": "Mã phiên chơi, SDK tạo khi game mở.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "sequence": {
+      "description": "Số thứ tự tăng dần trong một phiên chơi, bắt đầu từ 0.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "occurredAt": {
+      "description": "Lúc sự kiện xảy ra, giờ UTC.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "client": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sdkVersion", "platform", "channel"],
+      "properties": {
+        "sdkVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "platform": { "enum": ["windows", "android", "editor"] },
+        "channel": { "description": "Nơi người chơi tải game.", "enum": ["itch", "steam", "direct"] }
+      }
+    },
+    "payload": {
+      "description": "Dữ liệu riêng của loại sự kiện, kiểm tra theo contract của game.",
+      "type": "object"
+    }
+  }
+}

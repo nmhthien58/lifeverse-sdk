@@ -1,0 +1,802 @@
+openapi: 3.1.0
+info:
+  title: LifeVerse Game API
+  version: 0.1.0
+  description: |
+    Các API mà SDK và game gọi. API riêng của trang web do nhóm backend tự viết.
+
+    **Đăng nhập** không nằm trong danh sách dưới vì dùng đúng chuẩn OpenID Connect: SDK đọc
+    `/.well-known/openid-configuration` để biết địa chỉ đăng nhập, lấy token, làm mới token và thu hồi token.
+    Game là public client, dùng authorization code + PKCE qua trình duyệt, không có client secret.
+
+    **Quy tắc chung**
+    - Mọi API cần header `Authorization: Bearer <access token>`.
+    - Server lấy người chơi và game từ token. Không API nào nhận mã người chơi của chính người gọi.
+    - Thời gian là giờ UTC theo ISO 8601. Tên trường viết camelCase.
+    - Lỗi trả về theo mẫu `Problem`, có `code` cố định để SDK xử lý.
+    - 401: SDK làm mới token rồi gửi lại. 429: chờ theo header `Retry-After`. 5xx hoặc mất mạng: thử lại, mỗi lần chờ lâu hơn.
+servers:
+  - url: https://api.example.com
+    description: Địa chỉ thật do nhóm backend điền
+security:
+  - bearerAuth: []
+tags:
+  - name: Tiến trình
+  - name: Hồ sơ
+  - name: Vật phẩm
+  - name: Sở hữu game
+  - name: Bạn bè
+  - name: Phòng chơi
+  - name: Thông báo
+paths:
+  /v1/events:
+    post:
+      tags: [Tiến trình]
+      operationId: submitEvents
+      summary: Gửi một lô sự kiện
+      description: |
+        UC-18, UC-19. Mỗi sự kiện có kết quả riêng, một sự kiện sai không làm hỏng cả lô.
+
+        Backend xử lý lần lượt theo thứ tự trong lô. Kiểm tra số dư, ghi ledger và cập nhật số dư phải nằm trong
+        **cùng một transaction** và khóa theo từng người chơi + game, nếu không hai lô gửi cùng lúc có thể tiêu
+        một khoản tiền hai lần. Thống kê và luật thưởng được phép tính sau.
+
+        SDK chỉ gửi một lô tại một thời điểm và giữ đúng thứ tự tạo. Nhận `accepted`, `duplicate` hay `rejected`
+        đều xóa sự kiện khỏi hàng đợi. Nếu có `rejected`, SDK tải lại hồ sơ và game dùng số liệu của server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: '../schemas/event-envelope.schema.json' }
+            example:
+              events:
+                - eventId: 5f0c1f3e-7a52-4a4e-9d0b-0a4b6c1d2e3f
+                  type: order.paid
+                  gameId: comtam
+                  schemaVersion: 1
+                  sessionId: 0b9f6f0a-1c2d-4e5f-8a9b-1c2d3e4f5a6b
+                  sequence: 12
+                  occurredAt: '2027-01-20T09:15:30Z'
+                  client: { sdkVersion: 0.1.0, platform: windows, channel: itch }
+                  payload: { dishId: com_suon, price: 35000, tip: 0 }
+                - eventId: 8d1e2f3a-4b5c-4d6e-8f70-112233445566
+                  type: upgrade.purchased
+                  gameId: comtam
+                  schemaVersion: 1
+                  sessionId: 0b9f6f0a-1c2d-4e5f-8a9b-1c2d3e4f5a6b
+                  sequence: 13
+                  occurredAt: '2027-01-20T09:15:41Z'
+                  client: { sdkVersion: 0.1.0, platform: windows, channel: itch }
+                  payload: { upgradeId: mo_rong_2 }
+      responses:
+        '200':
+          description: Kết quả của từng sự kiện, đúng thứ tự gửi lên
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, balances]
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: '#/components/schemas/EventResult' }
+                  balances:
+                    description: Số dư mới nhất của game sau khi xử lý lô này
+                    $ref: '#/components/schemas/Balances'
+              example:
+                results:
+                  - { eventId: 5f0c1f3e-7a52-4a4e-9d0b-0a4b6c1d2e3f, status: accepted }
+                  - { eventId: 8d1e2f3a-4b5c-4d6e-8f70-112233445566, status: rejected, reason: INSUFFICIENT_BALANCE, message: 'money: có 1035000, cần 5000000' }
+                balances: { money: 1035000, loan: 0, goods_value: 2000000 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/me/profile:
+    get:
+      tags: [Hồ sơ]
+      operationId: getProfile
+      summary: Tải hồ sơ của người chơi trong game đang chơi
+      description: UC-20. SDK gọi khi vào game, khi có sự kiện bị từ chối và khi nhận tin `profile.changed`.
+      responses:
+        '200':
+          description: Hồ sơ do server tính. Người mới chơi nhận giá trị ban đầu trong contract.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/me/games/{gameId}/statistics:
+    get:
+      tags: [Hồ sơ]
+      operationId: getOtherGameStatistics
+      summary: Đọc số liệu công khai của người chơi ở game khác
+      description: UC-21. Chưa từng chơi game đó thì nhận giá trị 0.
+      parameters:
+        - { $ref: '#/components/parameters/GameId' }
+        - name: contractVersion
+          in: query
+          required: true
+          description: Phiên bản contract của game kia mà game này được viết theo
+          schema: { type: integer, minimum: 1 }
+        - name: names
+          in: query
+          required: true
+          description: Tên các thống kê, cách nhau bằng dấu phẩy
+          style: form
+          explode: false
+          schema: { type: array, minItems: 1, maxItems: 50, items: { type: string } }
+          example: [customers_served, days_played]
+      responses:
+        '200':
+          description: Giá trị từng thống kê. Thống kê riêng tư hoặc không có thì nằm trong errors.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [values, errors]
+                properties:
+                  values: { type: object, additionalProperties: { type: number } }
+                  errors:
+                    type: object
+                    additionalProperties: { enum: [STATISTIC_NOT_FOUND, STATISTIC_PRIVATE] }
+              example: { values: { customers_served: 1042 }, errors: { review_score_total: STATISTIC_PRIVATE } }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/items:
+    get:
+      tags: [Vật phẩm]
+      operationId: listItems
+      summary: Danh mục vật phẩm dùng chung, kèm cách hiển thị trong game đang chơi
+      description: SDK gửi lại `ETag` cũ trong `If-None-Match`; danh mục chưa đổi thì nhận 304.
+      parameters:
+        - { name: If-None-Match, in: header, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Toàn bộ vật phẩm đã phát hành
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Item' } }
+        '304': { description: Danh mục chưa thay đổi }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/me/outfit/{slot}:
+    parameters:
+      - name: slot
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Slot' }
+    put:
+      tags: [Vật phẩm]
+      operationId: equipItem
+      summary: Mặc một vật phẩm
+      description: UC-24. Server kiểm tra người chơi có vật phẩm rồi ghi `item.equipped` vào ledger.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [itemId]
+              properties:
+                itemId: { type: string }
+                colorId: { type: string, description: Mã trong itemColors của character/v1.json, chỉ dùng cho vật phẩm đổi màu được }
+      responses:
+        '200':
+          description: Trang phục sau khi đổi
+          content: { application/json: { schema: { $ref: '#/components/schemas/Outfit' } } }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Vật phẩm]
+      operationId: unequipItem
+      summary: Cởi vật phẩm ở vị trí này
+      responses:
+        '200':
+          description: Trang phục sau khi đổi
+          content: { application/json: { schema: { $ref: '#/components/schemas/Outfit' } } }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/me/ownership/download-key:
+    post:
+      tags: [Sở hữu game]
+      operationId: verifyDownloadKey
+      summary: Xác minh đã mua game đang chơi bằng download key của itch.io
+      description: UC-16. Tối đa 10 lần thử mỗi giờ.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [downloadKey]
+              properties:
+                downloadKey: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        '200': { $ref: '#/components/responses/Ownership' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/me/ownership/store-proof:
+    post:
+      tags: [Sở hữu game]
+      operationId: verifyStoreProof
+      summary: Xác minh tự động khi mở game từ itch app hoặc Steam
+      description: UC-17. Người chơi không phải nhập gì.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [channel, proof]
+              properties:
+                channel: { enum: [itch, steam] }
+                proof: { type: string, maxLength: 4096, description: Key do itch app cấp hoặc session ticket của Steam }
+      responses:
+        '200': { $ref: '#/components/responses/Ownership' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/friends:
+    get:
+      tags: [Bạn bè]
+      operationId: listFriends
+      summary: Danh sách bạn bè kèm trạng thái online
+      description: UC-25, UC-26.
+      responses:
+        '200':
+          description: Tối đa 200 bạn nên không phân trang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [friends]
+                properties:
+                  friends: { type: array, items: { $ref: '#/components/schemas/Friend' } }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/friends/{friendshipId}:
+    delete:
+      tags: [Bạn bè]
+      operationId: removeFriend
+      summary: Xóa bạn
+      parameters: [{ $ref: '#/components/parameters/FriendshipId' }]
+      responses:
+        '204': { description: Đã xóa }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/friend-requests:
+    get:
+      tags: [Bạn bè]
+      operationId: listFriendRequests
+      summary: Lời mời kết bạn đang chờ, cả gửi và nhận
+      responses:
+        '200':
+          description: Các lời mời đang chờ
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [incoming, outgoing]
+                properties:
+                  incoming: { type: array, items: { $ref: '#/components/schemas/FriendRequest' } }
+                  outgoing: { type: array, items: { $ref: '#/components/schemas/FriendRequest' } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Bạn bè]
+      operationId: sendFriendRequest
+      summary: Gửi lời mời kết bạn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [playerTag]
+              properties:
+                playerTag: { type: string, pattern: '^.+#\d{4}$', examples: ['Minh#4821'] }
+      responses:
+        '202': { description: Đã nhận. Bị người kia chặn cũng trả về như vậy để không lộ việc bị chặn. }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/friend-requests/{requestId}:
+    parameters: [{ $ref: '#/components/parameters/RequestId' }]
+    delete:
+      tags: [Bạn bè]
+      operationId: cancelFriendRequest
+      summary: Hủy lời mời đã gửi
+      responses:
+        '204': { description: Đã hủy }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/friend-requests/{requestId}/accept:
+    parameters: [{ $ref: '#/components/parameters/RequestId' }]
+    post:
+      tags: [Bạn bè]
+      operationId: acceptFriendRequest
+      summary: Đồng ý kết bạn
+      responses:
+        '200':
+          description: Người bạn mới
+          content: { application/json: { schema: { $ref: '#/components/schemas/Friend' } } }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/friend-requests/{requestId}/decline:
+    parameters: [{ $ref: '#/components/parameters/RequestId' }]
+    post:
+      tags: [Bạn bè]
+      operationId: declineFriendRequest
+      summary: Từ chối kết bạn
+      responses:
+        '204': { description: Đã từ chối }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/rooms:
+    post:
+      tags: [Phòng chơi]
+      operationId: createRoom
+      summary: Đăng ký phòng vừa mở
+      description: |
+        UC-31. SDK tạo phiên trên dịch vụ relay trước, rồi gọi API này. Server sinh mã phòng 6 ký tự cho người chơi nhập.
+        Mỗi người chơi chỉ có một phòng; tạo phòng mới thì phòng cũ đóng.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [relayJoinCode, maxPlayers, friendsOnly, gameVersion]
+              properties:
+                relayJoinCode: { type: string, maxLength: 64 }
+                maxPlayers: { type: integer, minimum: 2, maximum: 4 }
+                friendsOnly: { type: boolean }
+                gameVersion: { type: string, maxLength: 20 }
+      responses:
+        '201':
+          description: Phòng đã mở
+          content: { application/json: { schema: { $ref: '#/components/schemas/Room' } } }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/rooms/join:
+    post:
+      tags: [Phòng chơi]
+      operationId: joinRoom
+      summary: Xin vào phòng bằng mã phòng
+      description: |
+        UC-32. Server kiểm tra phòng còn chỗ, cùng phiên bản game, đã mua game và là bạn của chủ phòng (nếu phòng chỉ dành cho bạn bè),
+        rồi mới trả mã relay. Vì vậy người không đủ điều kiện không có mã để kết nối.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [roomCode, gameVersion]
+              properties:
+                roomCode: { $ref: '#/components/schemas/RoomCode' }
+                gameVersion: { type: string, maxLength: 20 }
+      responses:
+        '200':
+          description: Được vào phòng
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [room, relayJoinCode]
+                properties:
+                  room: { $ref: '#/components/schemas/Room' }
+                  relayJoinCode: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/rooms/{roomId}:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [Phòng chơi]
+      operationId: updateRoom
+      summary: Chủ phòng báo số người hiện tại
+      description: Gọi khi có người vào hoặc ra, và ít nhất 30 giây một lần. Quá 90 giây không nhận được thì server đóng phòng.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currentPlayers]
+              properties:
+                currentPlayers: { type: integer, minimum: 1, maximum: 4 }
+      responses:
+        '200':
+          description: Phòng sau khi cập nhật
+          content: { application/json: { schema: { $ref: '#/components/schemas/Room' } } }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Phòng chơi]
+      operationId: closeRoom
+      summary: Chủ phòng đóng phòng
+      description: UC-33. Khách rời phòng thì không gọi API này, chủ phòng báo số người mới qua PATCH.
+      responses:
+        '204': { description: Đã đóng }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/invitations:
+    get:
+      tags: [Phòng chơi]
+      operationId: listInvitations
+      summary: Các lời mời vào phòng còn hạn
+      responses:
+        '200':
+          description: Lời mời gửi cho người chơi này
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invitations]
+                properties:
+                  invitations: { type: array, items: { $ref: '#/components/schemas/Invitation' } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Phòng chơi]
+      operationId: inviteFriend
+      summary: Mời một người bạn vào phòng của mình
+      description: UC-27. Lời mời hết hạn sau 10 phút.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [friendshipId, roomId]
+              properties:
+                friendshipId: { type: string, format: uuid }
+                roomId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Đã gửi lời mời
+          content: { application/json: { schema: { $ref: '#/components/schemas/Invitation' } } }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/invitations/{invitationId}/accept:
+    parameters: [{ $ref: '#/components/parameters/InvitationId' }]
+    post:
+      tags: [Phòng chơi]
+      operationId: acceptInvitation
+      summary: Nhận lời mời
+      description: |
+        UC-28. Trả về lời mời có `roomCode`. Cùng game: SDK gọi `/v1/rooms/join`.
+        Khác game: SDK mở `lifeverse://join?game=<gameId>&room=<roomCode>`, game kia mở lên rồi tự gọi `/v1/rooms/join`.
+      responses:
+        '200':
+          description: Đã nhận lời
+          content: { application/json: { schema: { $ref: '#/components/schemas/Invitation' } } }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/invitations/{invitationId}/decline:
+    parameters: [{ $ref: '#/components/parameters/InvitationId' }]
+    post:
+      tags: [Phòng chơi]
+      operationId: declineInvitation
+      summary: Từ chối lời mời
+      responses:
+        '204': { description: Đã từ chối }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/notifications:
+    get:
+      tags: [Thông báo]
+      operationId: listNotifications
+      summary: Thông báo trong 30 ngày gần đây
+      description: UC-29.
+      parameters:
+        - { name: cursor, in: query, required: false, description: Giá trị nextCursor của trang trước, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Mới nhất trước
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notifications, unreadCount]
+                properties:
+                  notifications: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                  unreadCount: { type: integer, minimum: 0 }
+                  nextCursor: { type: string, description: Không có nghĩa là hết }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/notifications/{notificationId}/read:
+    parameters:
+      - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [Thông báo]
+      operationId: markNotificationRead
+      summary: Đánh dấu đã đọc
+      responses:
+        '204': { description: Đã đánh dấu }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/realtime:
+    get:
+      tags: [Thông báo]
+      operationId: connectRealtime
+      summary: Mở kết nối WebSocket để nhận tin từ server
+      description: |
+        Kết nối `wss://` với header `Authorization` như các API khác. Chỉ server gửi tin, SDK không gửi gì qua đây.
+        Mỗi tin là một JSON theo mẫu `RealtimeMessage`. Còn kết nối nghĩa là người chơi đang online.
+
+        Tin chỉ báo có thay đổi, không bảo đảm nhận đủ. Mất kết nối thì SDK kết nối lại rồi gọi lại các API
+        `/v1/me/profile`, `/v1/friends`, `/v1/invitations` để lấy trạng thái mới nhất.
+      responses:
+        '101': { description: Chuyển sang WebSocket }
+        default: { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    GameId:
+      { name: gameId, in: path, required: true, schema: { type: string, pattern: '^[a-z][a-z0-9]{2,29}$' } }
+    FriendshipId:
+      { name: friendshipId, in: path, required: true, schema: { type: string, format: uuid } }
+    RequestId:
+      { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+    InvitationId:
+      { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Error:
+      description: Lỗi
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { status: 403, code: OWNERSHIP_REQUIRED, title: Chưa xác minh sở hữu game }
+    Ownership:
+      description: Trạng thái sở hữu sau khi kiểm tra
+      content: { application/json: { schema: { $ref: '#/components/schemas/Ownership' } } }
+  schemas:
+    Problem:
+      description: Theo RFC 9457, thêm trường code. ASP.NET Core có sẵn kiểu ProblemDetails.
+      type: object
+      required: [status, code, title]
+      properties:
+        status: { type: integer }
+        code:
+          enum:
+            - VALIDATION_ERROR
+            - UNAUTHENTICATED
+            - ACCOUNT_SUSPENDED
+            - FORBIDDEN
+            - NOT_FOUND
+            - RATE_LIMITED
+            - INTERNAL_ERROR
+            - SERVICE_UNAVAILABLE
+            - CONTRACT_VERSION_UNKNOWN
+            - ITEM_NOT_OWNED
+            - ITEM_SLOT_MISMATCH
+            - OWNERSHIP_REQUIRED
+            - STORE_PROOF_INVALID
+            - DOWNLOAD_KEY_USED
+            - PLAYER_NOT_FOUND
+            - ALREADY_FRIENDS_OR_PENDING
+            - FRIEND_LIMIT_REACHED
+            - ROOM_UNAVAILABLE
+            - GAME_VERSION_MISMATCH
+            - INVITATION_PENDING
+            - INVITATION_EXPIRED
+        title: { type: string }
+        detail: { type: string }
+        traceId: { type: string, description: Mã để backend tìm trong log }
+    EventResult:
+      type: object
+      required: [eventId, status]
+      properties:
+        eventId: { type: string }
+        status: { enum: [accepted, duplicate, rejected] }
+        reason: { $ref: '#/components/schemas/RejectReason' }
+        message: { type: string, description: Chi tiết cho lập trình viên game, không hiện cho người chơi }
+    RejectReason:
+      description: Chỉ có khi status là rejected
+      enum:
+        - INVALID_ENVELOPE
+        - GAME_MISMATCH
+        - UNKNOWN_SCHEMA_VERSION
+        - UNKNOWN_EVENT_TYPE
+        - INVALID_PAYLOAD
+        - FUTURE_TIME
+        - EXPIRED
+        - RATE_LIMIT
+        - ALREADY_OWNED
+        - INSUFFICIENT_BALANCE
+        - BALANCE_LIMIT
+    Balances:
+      type: object
+      additionalProperties: { type: integer, format: int64 }
+    Slot: { enum: [hair, top, bottom, shoes, hat, accessory] }
+    Outfit:
+      description: Mỗi vị trí mặc một vật phẩm; vị trí trống thì không có trong danh sách
+      type: object
+      propertyNames: { $ref: '#/components/schemas/Slot' }
+      additionalProperties:
+        type: object
+        required: [itemId]
+        properties:
+          itemId: { type: string }
+          colorId: { type: string }
+    Avatar:
+      description: Các mã hợp lệ nằm trong character/v1.json. Game đổi ngoại hình bằng sự kiện avatar.updated có payload giống mẫu này.
+      type: object
+      required: [bodyType, faceId, eyesId, browsId, mouthId, skinColorId, hairColorId]
+      properties:
+        bodyType: { enum: [m, f] }
+        faceId: { type: string }
+        eyesId: { type: string }
+        browsId: { type: string }
+        mouthId: { type: string }
+        skinColorId: { type: string }
+        hairColorId: { type: string }
+    Ownership:
+      type: object
+      required: [state]
+      properties:
+        state: { description: 'free: game miễn phí, không cần xác minh', enum: [free, verified, notVerified] }
+    Profile:
+      type: object
+      required: [player, gameId, contractVersion, balances, statistics, collections, inventory, outfit, ownership, lockedFeatures]
+      properties:
+        player:
+          type: object
+          required: [displayName, playerTag]
+          properties:
+            displayName: { type: string }
+            playerTag: { type: string }
+        gameId: { type: string }
+        contractVersion: { type: integer }
+        balances: { $ref: '#/components/schemas/Balances' }
+        statistics: { type: object, additionalProperties: { type: number } }
+        collections: { type: object, additionalProperties: { type: array, items: { type: string } } }
+        inventory:
+          description: Vật phẩm dùng chung đang có, không gồm vật phẩm đã bị thu hồi
+          type: array
+          items:
+            type: object
+            required: [itemId, grantedAt, usable]
+            properties:
+              itemId: { type: string }
+              grantedAt: { type: string, format: date-time }
+              usable: { type: boolean, description: false khi chưa xác minh sở hữu game trả phí }
+        outfit: { $ref: '#/components/schemas/Outfit' }
+        avatar: { description: Không có nghĩa là người chơi chưa tạo nhân vật, $ref: '#/components/schemas/Avatar' }
+        ownership: { $ref: '#/components/schemas/Ownership' }
+        lockedFeatures: { type: array, items: { enum: [crossGameRewards, sharedItems, multiplayer] } }
+      example:
+        player: { displayName: Minh, playerTag: 'Minh#4821' }
+        gameId: comtam
+        contractVersion: 1
+        balances: { money: 1035000, loan: 0, goods_value: 2000000 }
+        statistics: { customers_served: 1, total_revenue: 35000, days_played: 1 }
+        collections: { upgrades: [], decor: [], staff: [waiter] }
+        inventory: [{ itemId: comtam.conical-hat, grantedAt: '2027-01-20T09:16:00Z', usable: true }]
+        outfit: { hat: { itemId: comtam.conical-hat } }
+        ownership: { state: free }
+        lockedFeatures: []
+    Item:
+      description: Lấy từ items/v1.json, server chỉ thêm phần display cho game đang chơi
+      type: object
+      required: [itemId, name, type, display]
+      properties:
+        itemId: { type: string, pattern: '^[a-z][a-z0-9]{2,29}\.[a-z0-9.-]+$' }
+        name:
+          type: object
+          required: [vi, en]
+          properties: { vi: { type: string }, en: { type: string } }
+        type: { enum: [cosmetic, collectible, badge] }
+        slot: { $ref: '#/components/schemas/Slot' }
+        recolorable: { type: boolean, default: false }
+        defaultColorId: { type: string }
+        hidesRegions: { type: array, items: { type: string } }
+        hidesHair: { type: boolean, default: false }
+        retired: { type: boolean, default: false }
+        display:
+          description: Cách hiển thị trong game đang chơi
+          type: object
+          required: [mode]
+          properties:
+            mode: { description: 'model: có model. fallback: dùng model của vật phẩm khác. badge: chỉ hiện biểu tượng', enum: [model, fallback, badge] }
+            assets:
+              description: Tên file model theo giới, có khi mode là model hoặc fallback. Bản game cũ chưa có file này thì SDK hiện biểu tượng.
+              type: object
+              required: [m, f]
+              properties: { m: { type: string }, f: { type: string } }
+    Presence:
+      type: object
+      required: [state]
+      properties:
+        state: { enum: [offline, online, inRoom] }
+        gameId: { type: string }
+        room:
+          description: Có khi bạn đang ở trong phòng vào được
+          type: object
+          required: [roomCode, joinable]
+          properties:
+            roomCode: { $ref: '#/components/schemas/RoomCode' }
+            joinable: { type: boolean }
+    Friend:
+      type: object
+      required: [friendshipId, displayName, playerTag, presence]
+      properties:
+        friendshipId: { type: string, format: uuid }
+        displayName: { type: string }
+        playerTag: { type: string }
+        presence: { $ref: '#/components/schemas/Presence' }
+    FriendRequest:
+      type: object
+      required: [requestId, displayName, playerTag, createdAt]
+      properties:
+        requestId: { type: string, format: uuid }
+        displayName: { type: string }
+        playerTag: { type: string }
+        createdAt: { type: string, format: date-time }
+    RoomCode: { type: string, pattern: '^[A-Z0-9]{6}$', examples: [K7M2QX] }
+    Room:
+      type: object
+      required: [roomId, roomCode, gameId, hostName, currentPlayers, maxPlayers, friendsOnly]
+      properties:
+        roomId: { type: string, format: uuid }
+        roomCode: { $ref: '#/components/schemas/RoomCode' }
+        gameId: { type: string }
+        hostName: { type: string }
+        currentPlayers: { type: integer }
+        maxPlayers: { type: integer }
+        friendsOnly: { type: boolean }
+    Invitation:
+      type: object
+      required: [invitationId, inviterName, gameId, gameName, roomCode, status, expiresAt]
+      properties:
+        invitationId: { type: string, format: uuid }
+        inviterName: { type: string }
+        gameId: { type: string }
+        gameName: { type: string }
+        roomCode: { $ref: '#/components/schemas/RoomCode' }
+        status: { enum: [pending, accepted, declined, expired] }
+        expiresAt: { type: string, format: date-time }
+    Notification:
+      type: object
+      required: [notificationId, type, title, createdAt, read]
+      properties:
+        notificationId: { type: string, format: uuid }
+        type: { enum: [reward, friendRequest, invitation, system] }
+        title: { type: string }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+        read: { type: boolean }
+    RealtimeMessage:
+      description: |
+        type và data đi theo cặp:
+        - `profile.changed`: data rỗng, SDK tải lại hồ sơ
+        - `notification.created`: data là Notification
+        - `presence.changed`: data là Friend
+        - `friends.changed`: data rỗng, SDK tải lại danh sách bạn và lời mời kết bạn
+        - `invitation.updated`: data là Invitation (gửi cho cả người mời và người được mời)
+      type: object
+      required: [type, data]
+      properties:
+        type: { enum: [profile.changed, notification.created, presence.changed, friends.changed, invitation.updated] }
+        data: { type: object }
