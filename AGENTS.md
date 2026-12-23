@@ -21,7 +21,7 @@ Chạy sau mỗi lần sửa contract.
 - Payload không chứa dữ liệu cá nhân và không có chuỗi tự do.
 
 ## Quy tắc cho SDK
-- Unity 6 LTS, URP, Input System mới. Chạy được trên Windows và Android.
+- Unity 6000.4.6f1, URP, Input System mới. Chạy được trên Windows và Android.
 - `core` không phụ thuộc thư viện mạng multiplayer. `multiplayer` và `avatar` được phụ thuộc `core`, không ngược lại.
 - Không để client secret, mật khẩu hay token trong code, log hoặc repo.
 - Đăng nhập bằng trình duyệt hệ thống (OIDC + PKCE). Game không bao giờ nhận mật khẩu LifeVerse.
