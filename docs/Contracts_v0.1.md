@@ -1,16 +1,16 @@
-[[SPACE:4]]
-[[COVER]]LifeVerse Hub
-[[COVER]]Giải thích contract
-[[CENTER]]Phiên bản: 0.1 – bản nháp để nhóm review
-[[SPACE:14]]
-[[CENTER]]**TP.HCM, 12/2026**
-[[PAGEBREAK]]
+<!-- SPACE:4 -->
+<h1 align="center">LifeVerse Hub</h1>
+<h1 align="center">Giải thích contract</h1>
+<p align="center">Phiên bản: 0.1 – bản nháp để nhóm review</p>
+<!-- SPACE:14 -->
+<p align="center"><b>TP.HCM, 12/2026</b></p>
+<!-- PAGEBREAK -->
 
-[[CENTER]]**MỤC LỤC**
+<p align="center"><b>MỤC LỤC</b></p>
 
-[[TOC]]
+<!-- TOC -->
 
-[[PAGEBREAK]]
+<!-- PAGEBREAK -->
 
 ## 1. Tóm tắt
 
@@ -26,7 +26,7 @@ Tài liệu này giải thích năm contract của LifeVerse. File gốc để c
 | Danh mục vật phẩm | items/v1.json | Server, SDK, người làm game |
 | Character contract | character/v1.json | Designer, SDK, người làm game |
 
-[[CAPTION]]Bảng 1: Năm contract
+*Bảng 1: Năm contract*
 
 **Ba nguyên tắc chung**
 
@@ -52,7 +52,7 @@ Sự kiện là một thông báo từ game: người chơi vừa làm gì. Mọ
 | client | Phiên bản SDK, hệ máy, nơi tải game | 0.1.0, windows, itch |
 | payload | Dữ liệu riêng của loại sự kiện | món com_suon, giá 35000 |
 
-[[CAPTION]]Bảng 2: Các trường của một sự kiện
+*Bảng 2: Các trường của một sự kiện*
 
 Sự kiện không ghi người chơi là ai. Server lấy người chơi từ token đăng nhập, nên không thể gửi sự kiện thay cho người khác.
 
@@ -66,7 +66,7 @@ Sự kiện không ghi người chơi là ai. Server lấy người chơi từ t
 | statistics | Số liệu server tính từ sự kiện | Số khách đã phục vụ |
 | collections | Bộ sưu tập | Nâng cấp đã mua, đồ trang trí |
 
-[[CAPTION]]Bảng 3: Các phần của file contract
+*Bảng 3: Các phần của file contract*
 
 Chỉ `events` và `statistics` là bắt buộc. Game không có tiền thì không cần `balances`.
 
@@ -108,7 +108,7 @@ Ledger là bảng lưu mọi sự kiện đã được chấp nhận, chỉ thê
 | INSUFFICIENT_BALANCE | Không đủ số dư |
 | BALANCE_LIMIT | Vượt số dư tối đa |
 
-[[CAPTION]]Bảng 4: Các lý do từ chối sự kiện
+*Bảng 4: Các lý do từ chối sự kiện*
 
 ### 2.5 Định dạng này có dùng được cho game khác không
 
@@ -128,7 +128,7 @@ Giá và giới hạn được lấy từ code và scene `SampleScene` của gam
 | loan | 0 | Nợ gốc, tối đa 50.000.000, để không vay mãi mà không trả |
 | goods_value | 2.000.000 | Tổng giá trị hàng đã mua, để không hoàn tiền hoặc bán lại thứ chưa từng mua |
 
-[[CAPTION]]Bảng 5: Số dư của Cơm Tấm
+*Bảng 5: Số dư của Cơm Tấm*
 
 Mức khởi đầu 2.000.000 của `goods_value` dành cho bàn ghế có sẵn trong quán.
 
@@ -161,7 +161,7 @@ Mức khởi đầu 2.000.000 của `goods_value` dành cho bàn ghế có sẵn
 | investment.sold | Bán coin, cổ phiếu | loại, số tiền thu về | + số tiền |
 | pool.won | Thắng bi-a | – | – |
 
-[[CAPTION]]Bảng 6: Các sự kiện của Cơm Tấm
+*Bảng 6: Các sự kiện của Cơm Tấm*
 
 ### 3.3 Thống kê và bộ sưu tập
 
@@ -179,7 +179,7 @@ Mức khởi đầu 2.000.000 của `goods_value` dành cho bàn ghế có sẵn
 | pool_wins – số ván bi-a thắng | Đếm pool.won | Có |
 | upgrades, decor, staff | Bộ sưu tập: nâng cấp, trang trí, nhân viên | Có |
 
-[[CAPTION]]Bảng 7: Thống kê và bộ sưu tập của Cơm Tấm
+*Bảng 7: Thống kê và bộ sưu tập của Cơm Tấm*
 
 Điểm trung bình của quán = `review_score_total` chia cho `reviews_received`.
 
@@ -193,7 +193,7 @@ Mức khởi đầu 2.000.000 của `goods_value` dành cho bàn ghế có sẵn
 | Hoàn tiền xe Honda chưa từng mua | Vượt giá trị hàng đã mua, từ chối |
 | Gửi liên tục kết quả thanh tra đạt | Tối đa 3 lần trong 10 phút |
 
-[[CAPTION]]Bảng 8: Các cách gian lận đã thử với contract
+*Bảng 8: Các cách gian lận đã thử với contract*
 
 **Phần chưa chặn được:** người có kỹ thuật vẫn có thể giả sự kiện với giá trị hợp lý, ví dụ luôn báo thắng cược hoặc bán coin có lời, vì kết quả do máy người chơi quyết định. Cơm Tấm là game để thử nên contract không giới hạn phần này, chỉ kiểm tra người chơi có đủ tiền cược hoặc tiền mua. Mức trần 2 tỷ mỗi lần chỉ vì định dạng bắt buộc mọi số phải có trần. Vì vậy phần thưởng chéo game nên dựa trên số khách, số ngày, số lần đạt thanh tra, không dựa trên tiền.
 
@@ -248,7 +248,7 @@ API là các địa chỉ trên server mà SDK gọi tới. Danh sách này ch�
 | POST /v1/notifications/{notificationId}/read | Đánh dấu đã đọc |
 | GET /v1/realtime | Mở WebSocket để server đẩy tin ngay |
 
-[[CAPTION]]Bảng 9: Các API cho SDK và game
+*Bảng 9: Các API cho SDK và game*
 
 **Điều backend cần chú ý nhất:** kiểm tra số dư, ghi ledger và cập nhật số dư phải nằm trong cùng một transaction và khóa theo từng người chơi và game. Transaction là nhóm thao tác database hoặc thành công hết, hoặc hủy hết. Nếu tách ra, hai lô gửi cùng lúc có thể tiêu một khoản tiền hai lần.
 
@@ -279,7 +279,7 @@ Danh mục liệt kê những món đồ dùng chung giữa các game. Đồ ch�
 | comtam.helmet | Nón bảo hiểm | Mũ | Bắt 20 kẻ ăn quỵt |
 | comtam.rice-master | Huy hiệu Vua Cơm Tấm | – | Mở quán 30 ngày |
 
-[[CAPTION]]Bảng 10: Các vật phẩm đầu tiên
+*Bảng 10: Các vật phẩm đầu tiên*
 
 Cột "Cách có" là các luật thưởng mẫu. Luật thật do Live-Ops Designer tạo trên trang web nên không nằm trong file danh mục. Khi có ý tưởng, mỗi game mới thêm 2–3 món của mình.
 
@@ -307,7 +307,7 @@ Character contract quy định những điểm phải giống nhau để một n
 | Lựa chọn khuôn mặt | 2 khuôn mặt, 6 kiểu mắt, 6 lông mày, 6 miệng |
 | Màu | 6 màu da, 6 màu tóc, 13 màu đồ |
 
-[[CAPTION]]Bảng 11: Nội dung chính của Character contract
+*Bảng 11: Nội dung chính của Character contract*
 
 Dữ liệu ngoại hình lưu trên server chỉ gồm các mã, ví dụ `skin_3`, `eyes_01`. Mỗi game đã có sẵn model và ảnh trong gói `lifeverse-avatar-assets`, đọc mã rồi tự ghép nhân vật.
 
@@ -326,6 +326,6 @@ Dữ liệu ngoại hình lưu trên server chỉ gồm các mã, ví dụ `skin
 | 2 | Người chơi thoát game giữa ngày thì sao? | Game lưu cả khi thoát |
 | 3 | Designer có làm được bản nữ và áo bà ba không? | Làm bản nam trước như giai đoạn thử của Art Brief |
 
-[[CAPTION]]Bảng 12: Các điểm cần chốt
+*Bảng 12: Các điểm cần chốt*
 
 **Đã chốt:** mỗi người chơi có một bản chơi; bấm Chơi mới thì bản cũ bị ghi đè. Coin, cổ phiếu, xì dách và tài xỉu tính vào tiền trên server, không giới hạn. Bắt đầu với 8 vật phẩm ở mục 5.2. Cơm Tấm không dùng nhân vật chung, chỉ hiện biểu tượng.
