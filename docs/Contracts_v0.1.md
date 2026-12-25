@@ -230,7 +230,7 @@ API là các địa chỉ trên server mà SDK gọi tới. Danh sách này ch�
 | PUT, DELETE /v1/me/outfit/{slot} | Mặc hoặc cởi vật phẩm |
 | **Sở hữu game** | |
 | POST /v1/me/ownership/download-key | Xác minh bằng download key của itch.io |
-| POST /v1/me/ownership/store-proof | Xác minh tự động qua itch app hoặc Steam |
+| POST /v1/me/ownership/store-proof | Xác minh tự động qua itch app |
 | **Bạn bè** | |
 | GET /v1/friends | Danh sách bạn và trạng thái online |
 | DELETE /v1/friends/{friendshipId} | Xóa bạn |

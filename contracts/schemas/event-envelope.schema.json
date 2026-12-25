@@ -51,7 +51,7 @@
       "properties": {
         "sdkVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
         "platform": { "enum": ["windows", "android", "editor"] },
-        "channel": { "description": "Nơi người chơi tải game.", "enum": ["itch", "steam", "direct"] }
+        "channel": { "description": "Nơi người chơi tải game.", "enum": ["itch", "direct"] }
       }
     },
     "payload": {

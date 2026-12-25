@@ -234,7 +234,7 @@ paths:
     post:
       tags: [Sở hữu game]
       operationId: verifyStoreProof
-      summary: Xác minh tự động khi mở game từ itch app hoặc Steam
+      summary: Xác minh tự động khi mở game từ itch app
       description: UC-17. Người chơi không phải nhập gì.
       requestBody:
         required: true
@@ -245,8 +245,8 @@ paths:
               additionalProperties: false
               required: [channel, proof]
               properties:
-                channel: { enum: [itch, steam] }
-                proof: { type: string, maxLength: 4096, description: Key do itch app cấp hoặc session ticket của Steam }
+                channel: { enum: [itch] }
+                proof: { type: string, maxLength: 4096, description: Key do itch app cấp }
       responses:
         '200': { $ref: '#/components/responses/Ownership' }
         default: { $ref: '#/components/responses/Error' }
