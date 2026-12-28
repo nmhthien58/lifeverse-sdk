@@ -13,7 +13,7 @@
       "format": "uuid"
     },
     "type": {
-      "description": "Loại sự kiện, khai báo trong contract của game hoặc là loại dùng chung (session.started, avatar.updated).",
+      "description": "Loại sự kiện, khai báo trong contract của game hoặc trong platform/v1.json (session.started, avatar.updated).",
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
       "maxLength": 80
@@ -39,7 +39,7 @@
       "minimum": 0
     },
     "occurredAt": {
-      "description": "Lúc sự kiện xảy ra, giờ UTC.",
+      "description": "Lúc sự kiện xảy ra, giờ UTC, SDK hiệu chỉnh theo giờ server. Không được sớm hơn quá 5 phút so với sự kiện mới nhất đã nhận của người chơi trong game này.",
       "type": "string",
       "format": "date-time",
       "pattern": "Z$"

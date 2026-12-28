@@ -43,6 +43,13 @@ paths:
 
         SDK chỉ gửi một lô tại một thời điểm và giữ đúng thứ tự tạo. Nhận `accepted`, `duplicate` hay `rejected`
         đều xóa sự kiện khỏi hàng đợi. Nếu có `rejected`, SDK tải lại hồ sơ và game dùng số liệu của server.
+
+        **Tài khoản bị khóa:** server kiểm tra trạng thái tài khoản ở mỗi lần gọi, trả 403 `ACCOUNT_SUSPENDED` cho cả lô và
+        không ghi sự kiện nào. SDK ngừng gửi và giữ nguyên hàng đợi; được mở khóa và đăng nhập lại thì gửi tiếp.
+        Sự kiện quá 7 ngày vẫn bị từ chối với `EXPIRED`.
+
+        **Thời gian:** `occurredAt` sớm hơn quá 5 phút so với sự kiện mới nhất đã nhận của người chơi trong game này thì
+        từ chối với `OUT_OF_ORDER`. SDK hiệu chỉnh đồng hồ theo giờ server và không bao giờ ghi thời gian lùi.
       requestBody:
         required: true
         content:
@@ -622,6 +629,7 @@ components:
         - INVALID_PAYLOAD
         - FUTURE_TIME
         - EXPIRED
+        - OUT_OF_ORDER
         - RATE_LIMIT
         - ALREADY_OWNED
         - INSUFFICIENT_BALANCE
@@ -641,7 +649,7 @@ components:
           itemId: { type: string }
           colorId: { type: string }
     Avatar:
-      description: Các mã hợp lệ nằm trong character/v1.json. Game đổi ngoại hình bằng sự kiện avatar.updated có payload giống mẫu này.
+      description: Các mã hợp lệ nằm trong character/v1.json. Game đổi ngoại hình bằng sự kiện avatar.updated (platform/v1.json) có payload giống mẫu này.
       type: object
       required: [bodyType, faceId, eyesId, browsId, mouthId, skinColorId, hairColorId]
       properties:

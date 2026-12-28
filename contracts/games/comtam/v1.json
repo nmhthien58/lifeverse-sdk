@@ -109,7 +109,7 @@
       "rateLimits": [{ "max": 20, "perSeconds": 86400 }],
       "resets": { "balances": ["money", "loan", "goods_value"], "collections": ["upgrades", "decor", "staff"] }
     },
-    "day.started": { "description": "Sang ngày mới.", "payload": {}, "rateLimits": [{ "max": 5, "perSeconds": 600 }] },
+    "day.started": { "description": "Sang ngày mới.", "payload": {}, "rateLimits": [{ "max": 5, "perSeconds": 600 }, { "max": 100, "perSeconds": 86400 }] },
     "order.paid": {
       "description": "Thu tiền một dĩa cơm.",
       "payload": {
@@ -137,7 +137,7 @@
     "inspection.completed": {
       "description": "Thanh tra vệ sinh: sạch thưởng 500.000, bẩn phạt 2.000.000.",
       "payload": { "result": { "type": "string", "enum": ["clean", "warning", "fined"] } },
-      "rateLimits": [{ "max": 3, "perSeconds": 600 }],
+      "rateLimits": [{ "max": 3, "perSeconds": 600 }, { "max": 100, "perSeconds": 86400 }],
       "balanceChanges": [
         { "balance": "money", "op": "add", "amount": { "value": 500000 }, "when": { "field": "result", "equals": "clean" } },
         {

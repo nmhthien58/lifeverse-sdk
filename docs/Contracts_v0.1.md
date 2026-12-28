@@ -20,7 +20,7 @@ Tài liệu này giải thích năm contract của LifeVerse. File gốc để c
 
 | Contract | File | Ai dùng |
 | --- | --- | --- |
-| Định dạng chung | schemas/event-envelope.schema.json, schemas/profile-contract.schema.json | Server, SDK, mọi game |
+| Định dạng chung | schemas/event-envelope.schema.json, schemas/profile-contract.schema.json, platform/v1.json | Server, SDK, mọi game |
 | Contract Cơm Tấm | games/comtam/v1.json | Server, game Cơm Tấm |
 | API contract | api/openapi.yaml | Server, SDK |
 | Danh mục vật phẩm | items/v1.json | Server, SDK, người làm game |
@@ -96,8 +96,10 @@ Giá nằm trong contract ở server. Game không gửi giá, nên sửa giá tr
 
 ### 2.4 Server xử lý một sự kiện theo thứ tự nào
 
+- Tài khoản bị khóa thì trả 403 `ACCOUNT_SUSPENDED` cho cả lô, không ghi gì. SDK ngừng gửi và giữ hàng đợi cho tới khi được mở khóa.
 - Mã sự kiện đã có thì trả `duplicate` và không làm gì thêm.
 - Kiểm tra vỏ sự kiện, thời gian, phiên bản contract, loại sự kiện và payload.
+- Kiểm tra `occurredAt` không sớm hơn quá 5 phút so với sự kiện mới nhất đã nhận của người chơi trong game đó.
 - Kiểm tra giới hạn số lần, tính theo `occurredAt`.
 - Kiểm tra đã sở hữu chưa, nếu sự kiện có `rejectIfOwned`.
 - Tính các thay đổi số dư lần lượt. Một bước không hợp lệ thì bỏ cả sự kiện.
@@ -113,7 +115,8 @@ Ledger là bảng lưu mọi sự kiện đã được chấp nhận, chỉ thê
 | UNKNOWN_SCHEMA_VERSION | Phiên bản contract chưa phát hành |
 | UNKNOWN_EVENT_TYPE | Loại sự kiện không có trong contract |
 | INVALID_PAYLOAD | Dữ liệu thiếu, thừa hoặc vượt giới hạn |
-| FUTURE_TIME, EXPIRED | Thời gian ở tương lai quá 5 phút, hoặc quá cũ |
+| FUTURE_TIME, EXPIRED | Thời gian ở tương lai quá 5 phút, hoặc quá cũ (quá 7 ngày, hoặc trước khi tạo tài khoản) |
+| OUT_OF_ORDER | Khai lùi giờ: sớm hơn quá 5 phút so với sự kiện mới nhất đã nhận |
 | RATE_LIMIT | Gửi quá số lần cho phép |
 | ALREADY_OWNED | Mua thứ đã có |
 | INSUFFICIENT_BALANCE | Không đủ số dư |
@@ -126,6 +129,33 @@ Ledger là bảng lưu mọi sự kiện đã được chấp nhận, chỉ thê
 Hai contract nháp cho game câu cá và đá cầu đã được viết thử (thư mục `drafts`) và khai báo được mà không phải sửa định dạng. Câu cá dùng bộ sưu tập loài cá, cá nặng nhất và bán cá theo gram. Đá cầu không có tiền, chỉ có số trận thắng và chuỗi tâng dài nhất.
 
 Nếu sau này một game cần loại dữ liệu chưa có, định dạng sẽ được bổ sung và backend phải sửa theo. Contract đã phát hành vẫn dùng được.
+
+### 2.6 Sự kiện dùng chung cho mọi game
+
+File `platform/v1.json` khai báo các sự kiện mà SDK của mọi game đều gửi được. Game không khai báo lại trong contract của mình.
+
+- `session.started`: bắt đầu phiên chơi. Payload rỗng, tối đa 100 lần mỗi ngày.
+- `avatar.updated`: tạo hoặc đổi ngoại hình. Payload gồm đủ 7 trường của nhân vật, mã lấy từ `character/v1.json`, tối đa 30 lần mỗi giờ.
+
+Các sự kiện như `item.equipped`, `game.ownership.verified` do server tự ghi. Game gửi lên thì bị từ chối với `UNKNOWN_EVENT_TYPE`.
+
+### 2.7 Thời gian và chống khai lùi giờ
+
+Người chơi được chơi offline rồi gửi dồn, nên giới hạn số lần phải tính theo `occurredAt` do game gửi. Có ba lớp để không lợi dụng được điều này:
+
+- **Không khai lùi:** `occurredAt` không được sớm hơn quá 5 phút so với sự kiện mới nhất đã nhận của người chơi trong game đó. Muốn khai 40 phút chơi thì phải có 40 phút trôi qua thật. Khoảng 5 phút để bù chênh lệch đồng hồ giữa các máy.
+- **Giới hạn theo ngày:** sự kiện dùng cho luật thưởng phải có thêm một giới hạn theo ngày trong contract.
+- **Đếm thưởng theo giờ server:** mỗi luật thưởng ghi số sự kiện tối đa được tính trong một ngày, đếm theo lúc server nhận. Phần vượt vẫn vào ledger và thống kê, chỉ không được tính thưởng.
+
+Hệ quả cần biết: chơi offline cùng một game trên hai máy thì sự kiện của máy đồng bộ sau có thể bị từ chối. Chơi offline nhiều ngày rồi đồng bộ một lần thì phần thưởng chỉ tính tới mức tối đa của một ngày.
+
+### 2.8 Khi ra phiên bản contract mới
+
+- **Đổi số dư ban đầu:** người chơi cũ giữ số dư đang có. Số mới áp dụng cho người mới, hoặc khi bấm Chơi mới trên bản game dùng phiên bản mới.
+- **Thêm một loại số dư:** người chơi cũ nhận giá trị ban đầu ghi trong phiên bản đó.
+- **Bỏ hoặc đổi tên một loại số dư:** không được, vì bản game cũ còn dùng. Phiên bản mới giữ khai báo và ngừng dùng nó trong sự kiện.
+- **Bản game cũ:** vẫn gửi theo phiên bản cũ và được kiểm tra theo phiên bản ghi trong `schemaVersion`. Hai phiên bản dùng chung một số dư nếu cùng tên.
+- **Dựng lại số dư từ ledger:** giá trị ban đầu của một số dư lấy từ phiên bản của sự kiện đầu tiên có khai báo số dư đó, hoặc của lần Chơi mới gần nhất.
 
 ## 3. Contract Cơm Tấm
 
@@ -202,7 +232,8 @@ Mức khởi đầu 2.000.000 của `goods_value` dành cho bàn ghế có sẵn
 | Sửa giá một dĩa cơm thành 5 triệu | Vượt giá trần của món, từ chối |
 | Gửi lại một sự kiện nhiều lần | Chỉ tính lần đầu |
 | Hoàn tiền xe Honda chưa từng mua | Vượt giá trị hàng đã mua, từ chối |
-| Gửi liên tục kết quả thanh tra đạt | Tối đa 3 lần trong 10 phút |
+| Gửi liên tục kết quả thanh tra đạt | Tối đa 3 lần trong 10 phút và 100 lần mỗi ngày |
+| Khai lùi giờ để gửi dồn nhiều lần thanh tra đạt | Sớm hơn sự kiện mới nhất quá 5 phút, từ chối |
 
 *Bảng 8: Các cách gian lận đã thử với contract*
 
@@ -271,7 +302,7 @@ Danh mục liệt kê những món đồ dùng chung giữa các game. Đồ ch�
 
 ### 5.1 Mỗi món ghi những gì
 
-- **Mã:** `<game>.<tên>`, ví dụ `comtam.conical-hat`. Đồ có sẵn cho mọi người dùng `lifeverse.<tên>`. Mã đã phát hành thì không đổi.
+- **Mã:** `<game>.<tên>`, ví dụ `comtam.conical-hat`. Đồ có sẵn cho mọi người dùng `lifeverse.<tên>`; đây là đồ của nền tảng, không thuộc game nào. Mã đã phát hành thì không đổi.
 - **Loại:** đồ mặc (cosmetic), vật sưu tập (collectible) hoặc huy hiệu (badge).
 - **Vị trí mặc** và **tên file model** cho nhân vật nam, nữ.
 - **Các vùng thân bị che**, để game ẩn da ở đó, da không lòi ra ngoài áo.

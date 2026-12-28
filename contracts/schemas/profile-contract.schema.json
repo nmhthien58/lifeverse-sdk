@@ -28,7 +28,7 @@
       }
     },
     "balances": {
-      "description": "Số dư do server giữ, có cộng và trừ (tiền, khoản nợ...).",
+      "description": "Số dư do server giữ, có cộng và trừ (tiền, khoản nợ...). Phiên bản mới được thêm nhưng không được bỏ hay đổi tên số dư đã phát hành.",
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/id" },
       "additionalProperties": {
@@ -38,7 +38,7 @@
         "properties": {
           "label": { "$ref": "#/$defs/label" },
           "description": { "type": "string" },
-          "start": { "description": "Giá trị khi người chơi bắt đầu.", "type": "integer" },
+          "start": { "description": "Giá trị khi người chơi bắt đầu hoặc bấm Chơi mới. Đổi số này ở phiên bản mới không làm đổi số dư đang có.", "type": "integer" },
           "min": { "type": "integer" },
           "max": { "type": "integer" },
           "visibility": { "$ref": "#/$defs/visibility" }
@@ -117,7 +117,7 @@
           "additionalProperties": { "$ref": "#/$defs/field" }
         },
         "rateLimits": {
-          "description": "Số sự kiện tối đa trong một khoảng thời gian, tính theo occurredAt.",
+          "description": "Số sự kiện tối đa trong một khoảng thời gian, tính theo occurredAt. Sự kiện dùng cho luật thưởng phải có một giới hạn theo ngày (perSeconds 86400).",
           "type": "array",
           "minItems": 1,
           "items": {

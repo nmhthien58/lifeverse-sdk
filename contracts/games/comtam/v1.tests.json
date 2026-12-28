@@ -121,6 +121,33 @@
         { "type": "day.started", "payload": { "money": 999 }, "result": "rejected", "reason": "INVALID_PAYLOAD" }
       ],
       "expect": { "balances": { "money": 1000000 }, "statistics": { "days_played": 0 } }
+    },
+    {
+      "name": "Khai lùi giờ để vượt giới hạn: chỉ được sớm hơn sự kiện cuối đã nhận tối đa 5 phút",
+      "events": [
+        { "at": 7200, "type": "order.paid", "payload": { "dishId": "com_suon", "price": 35000, "tip": 0 }, "result": "accepted" },
+        { "at": 600, "type": "inspection.completed", "payload": { "result": "clean" }, "result": "rejected", "reason": "OUT_OF_ORDER" },
+        { "at": 6899, "type": "inspection.completed", "payload": { "result": "clean" }, "result": "rejected", "reason": "OUT_OF_ORDER" },
+        { "at": 6900, "type": "inspection.completed", "payload": { "result": "clean" }, "result": "accepted" }
+      ],
+      "expect": { "balances": { "money": 1535000 }, "statistics": { "inspections_passed": 1 } }
+    },
+    {
+      "name": "Sự kiện dùng chung session.started: payload phải rỗng",
+      "events": [
+        { "type": "session.started", "payload": {}, "result": "accepted" },
+        { "type": "session.started", "payload": { "platform": "windows" }, "result": "rejected", "reason": "INVALID_PAYLOAD" }
+      ],
+      "expect": { "balances": { "money": 1000000 } }
+    },
+    {
+      "name": "Sự kiện dùng chung avatar.updated: đủ trường và mã có trong character/v1.json",
+      "events": [
+        { "type": "avatar.updated", "payload": { "bodyType": "f", "faceId": "face_01", "eyesId": "eyes_02", "browsId": "brows_01", "mouthId": "mouth_03", "skinColorId": "skin_3", "hairColorId": "hair_black" }, "result": "accepted" },
+        { "type": "avatar.updated", "payload": { "bodyType": "f", "faceId": "face_99", "eyesId": "eyes_02", "browsId": "brows_01", "mouthId": "mouth_03", "skinColorId": "skin_3", "hairColorId": "hair_black" }, "result": "rejected", "reason": "INVALID_PAYLOAD" },
+        { "type": "avatar.updated", "payload": { "hairColorId": "hair_red" }, "result": "rejected", "reason": "INVALID_PAYLOAD" }
+      ],
+      "expect": { "balances": { "money": 1000000 } }
     }
   ]
 }

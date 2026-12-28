@@ -4,6 +4,7 @@
 | --- | --- |
 | `schemas/event-envelope.schema.json` | Mẫu chung của một sự kiện gửi lên server |
 | `schemas/profile-contract.schema.json` | Mẫu của file contract mà mỗi game phải viết |
+| `platform/v1.json` | Sự kiện dùng chung mà mọi game gửi được: `session.started`, `avatar.updated` |
 | `games/comtam/v1.json` | Contract của Cơm Tấm, dùng làm ví dụ |
 | `games/comtam/v1.tests.json` | Tình huống thử và kết quả đúng; backend phải cho ra cùng kết quả |
 | `character/v1.json` | Character contract: bộ xương, vùng thân, vị trí mặc đồ, màu, lựa chọn khuôn mặt |

@@ -7,7 +7,7 @@ Cần: pip install jsonschema
 4. Danh mục vật phẩm khớp với Character contract (vị trí mặc, vùng thân, màu, tên file).
 
 Hàm submit() cũng là bản mô tả bằng code cho cách backend phải xử lý một sự kiện
-(chỉ phần theo contract; backend còn kiểm tra token, envelope, thời gian).
+(chỉ phần theo contract; backend còn kiểm tra token, tài khoản bị khóa, envelope, thời gian so với giờ server).
 """
 import json
 import math
@@ -16,8 +16,10 @@ import sys
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parent.parent
+BACKDATE_TOLERANCE = 300  # giây, bù chênh lệch đồng hồ giữa các máy
 
 
 def load(path):
@@ -94,8 +96,26 @@ def check_references(c):
 
 
 # ---------- 3. Cách xử lý một sự kiện ----------
+def character_values(char, option):
+    values = char["bodyTypes"] if option == "bodyType" else char["avatarOptions"].get(option)
+    return None if values is None else list(values)
+
+
+def platform_events():
+    """Sự kiện dùng chung trong platform/v1.json, đổi characterOption thành danh sách giá trị."""
+    char, events = load(ROOT / "character/v1.json"), load(ROOT / "platform/v1.json")["events"]
+    for e in events.values():
+        for f in e["payload"].values():
+            f["enum"] = character_values(char, f.pop("characterOption"))
+    return events
+
+
+PLATFORM_EVENTS = platform_events()
+
+
 def new_player(c):
     return {
+        "last": None,  # occurredAt lớn nhất trong các sự kiện đã nhận của người chơi ở game này
         "seen": set(),
         "times": {},
         "balances": {k: b["start"] for k, b in c.get("balances", {}).items()},
@@ -143,7 +163,9 @@ def amount_of(c, a, payload):
 def submit(c, p, event_id, kind, payload, at):
     if event_id in p["seen"]:
         return "duplicate", None
-    e = c["events"].get(kind)
+    if p["last"] is not None and at < p["last"] - BACKDATE_TOLERANCE:
+        return "rejected", "OUT_OF_ORDER"
+    e = c["events"].get(kind) or PLATFORM_EVENTS.get(kind)
     if e is None:
         return "rejected", "UNKNOWN_EVENT_TYPE"
     if not payload_ok(c, e["payload"], payload):
@@ -176,6 +198,7 @@ def submit(c, p, event_id, kind, payload, at):
             return "rejected", "INSUFFICIENT_BALANCE"
 
     p["seen"].add(event_id)
+    p["last"] = at if p["last"] is None else max(p["last"], at)
     times.append(at)
     p["balances"] = bal
     for name in e.get("resets", {}).get("collections", []):
@@ -255,6 +278,15 @@ def check_character(char):
     return errors
 
 
+def check_platform(platform, char):
+    return [
+        f"{kind}.{name}: character/v1.json không có {f['characterOption']}"
+        for kind, e in platform["events"].items()
+        for name, f in e["payload"].items()
+        if character_values(char, f["characterOption"]) is None
+    ]
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     failed = False
@@ -277,6 +309,12 @@ def main():
         report(str(path.relative_to(ROOT)), errors or check_references(c))
     char, items = load(ROOT / "character/v1.json"), load(ROOT / "items/v1.json")
     report("character/v1.json", check_character(char))
+    platform = load(ROOT / "platform/v1.json")
+    profile_schema = load(ROOT / "schemas/profile-contract.schema.json")
+    registry = Registry().with_resource("profile-contract.schema.json", Resource.from_contents(profile_schema))
+    platform_schema = Draft202012Validator(load(ROOT / "schemas/platform-contract.schema.json"), registry=registry)
+    errors = [f"{'/'.join(map(str, e.path))}: {e.message}" for e in platform_schema.iter_errors(platform)]
+    report("platform/v1.json", errors or check_platform(platform, char))
     item_schema = Draft202012Validator(load(ROOT / "schemas/item-catalogue.schema.json"))
     errors = [f"{'/'.join(map(str, e.path))}: {e.message}" for e in item_schema.iter_errors(items)]
     report("items/v1.json", errors or check_items(items, char))
