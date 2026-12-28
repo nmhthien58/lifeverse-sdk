@@ -36,7 +36,16 @@ Tài liệu này giải thích năm contract của LifeVerse. File gốc để c
 
 ## 2. Định dạng chung
 
-### 2.1 Định dạng chung cho sự kiện - Một sự kiện gồm những gì
+Định dạng chung gồm hai file mẫu, dùng cho mọi game:
+
+- **Event envelope** (`schemas/event-envelope.schema.json`): mẫu của một sự kiện mà game gửi lên server khi đang chơi. Giải thích ở mục 2.1.
+- **Profile contract** (`schemas/profile-contract.schema.json`): mẫu của file contract mà mỗi game phải viết một lần. Giải thích ở mục 2.2 và 2.3.
+
+Hai file nối với nhau qua `gameId`, `schemaVersion` và `type`: nhận một sự kiện, server dùng ba trường này để tìm đúng phần khai báo trong file contract của game rồi kiểm tra `payload`.
+
+### 2.1 Event envelope - Một sự kiện gồm những gì
+
+Mục này giải thích file `schemas/event-envelope.schema.json`.
 
 Sự kiện là một thông báo từ game: người chơi vừa làm gì. Mọi sự kiện của mọi game đều có các trường sau, SDK tự điền gần hết. Người làm game chỉ cung cấp `type` và `payload`.
 
@@ -56,7 +65,9 @@ Sự kiện là một thông báo từ game: người chơi vừa làm gì. Mọ
 
 Sự kiện không ghi người chơi là ai. Server lấy người chơi từ token đăng nhập, nên không thể gửi sự kiện thay cho người khác.
 
-### 2.2 File contract của một game gồm những gì (mỗi game sẽ có 1 file contract)
+### 2.2 Profile contract - File contract của một game gồm những gì
+
+Mục này giải thích file `schemas/profile-contract.schema.json`. Đây là mẫu trống; mỗi game có một file contract riêng điền theo mẫu này. File của Cơm Tấm là `games/comtam/v1.json`, giải thích ở mục 3.
 
 | Phần | Khai báo gì | Ví dụ ở Cơm Tấm |
 | --- | --- | --- |
@@ -72,9 +83,9 @@ Chỉ `events` và `statistics` là bắt buộc. Game không có tiền thì kh
 
 Thống kê có ba cách tính: **counter** đếm số sự kiện, **sum** cộng dồn một trường, **max** giữ giá trị lớn nhất. Mỗi thống kê ghi **public** (game khác đọc được) hoặc **private**.
 
-### 2.3 Ví dụ khai báo một sự kiện
+### 2.3 Profile contract - Ví dụ khai báo một sự kiện
 
-Sự kiện mua nâng cấp của Cơm Tấm được khai báo như sau:
+Sự kiện mua nâng cấp (`upgrade.purchased`) được khai báo trong phần `events` của file `games/comtam/v1.json` như sau:
 
 - Payload có một trường `upgradeId`, phải nằm trong danh sách `upgrades`.
 - `rateLimits`: tối đa 10 lần trong 60 giây.
