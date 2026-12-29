@@ -273,6 +273,7 @@ API là các địa chỉ trên server mà SDK gọi tới. Danh sách này ch�
 | **Sở hữu game** | |
 | POST /v1/me/ownership/download-key | Xác minh bằng download key của itch.io |
 | POST /v1/me/ownership/store-proof | Xác minh tự động qua itch app |
+| POST /v1/me/ownership/recheck | Hỏi lại itch.io xem tài khoản đã liên kết có mua game này chưa |
 | **Bạn bè** | |
 | GET /v1/friends | Danh sách bạn và trạng thái online |
 | DELETE /v1/friends/{friendshipId} | Xóa bạn |
@@ -293,6 +294,23 @@ API là các địa chỉ trên server mà SDK gọi tới. Danh sách này ch�
 *Bảng 9: Các API cho SDK và game*
 
 **Điều backend cần chú ý nhất:** kiểm tra số dư, ghi ledger và cập nhật số dư phải nằm trong cùng một transaction và khóa theo từng người chơi và game. Transaction là nhóm thao tác database hoặc thành công hết, hoặc hủy hết. Nếu tách ra, hai lô gửi cùng lúc có thể tiêu một khoản tiền hai lần.
+
+**Kiểm tra lại quyền sở hữu:** người chơi có thể mua thêm game sau khi đã liên kết itch.io. Khi mở game đó, hồ sơ đang ghi `notVerified`, nên SDK tự gọi `POST /v1/me/ownership/recheck` để server hỏi lại itch.io. Nút "Check again" trong game cũng gọi API này. Kết quả gồm hai trường:
+
+```json
+{ "state": "notVerified", "storeLinked": true }
+```
+
+| state | storeLinked | Nghĩa là | SDK làm gì |
+| --- | --- | --- | --- |
+| verified | true hoặc false | Đã sở hữu game | Tải lại hồ sơ, mở các tính năng bị khóa |
+| notVerified | true | Đã liên kết itch.io nhưng không tìm thấy lượt mua | Nếu người chơi tự bấm nút thì báo không tìm thấy và gợi ý nhập download key |
+| notVerified | false | Chưa liên kết itch.io | Nếu người chơi tự bấm nút thì mời liên kết itch.io |
+| free | true hoặc false | Game miễn phí | Không cần làm gì |
+
+*Bảng 9a: Kết quả kiểm tra lại quyền sở hữu*
+
+Khi SDK tự gọi lúc bắt đầu phiên chơi thì không hiện lỗi hay thông báo "không tìm thấy", người chơi vẫn vào game bình thường. Với client Sandbox, game trả phí luôn được trả về `verified`, nên người làm game không cần mua game của mình để thử; trạng thái `notVerified` được thử bằng mock mode của SDK.
 
 Chặn và báo cáo người chơi (UC-30) thuộc phạm vi mở rộng nên chưa có API.
 

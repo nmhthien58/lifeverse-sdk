@@ -258,6 +258,47 @@ paths:
         '200': { $ref: '#/components/responses/Ownership' }
         default: { $ref: '#/components/responses/Error' }
 
+  /v1/me/ownership/recheck:
+    post:
+      tags: [Sở hữu game]
+      operationId: recheckOwnership
+      summary: Kiểm tra lại tài khoản itch.io đã liên kết có mua game đang chơi chưa
+      description: |
+        UC-17. Dành cho game mua sau khi đã liên kết itch.io. Không có body: server lấy người chơi và game từ token.
+
+        **Khi nào gọi**
+        - SDK tự gọi khi bắt đầu phiên chơi, nếu hồ sơ có `ownership.state` là `notVerified` và không có bằng chứng từ
+          itch app, hoặc bằng chứng đó không hợp lệ. Lần gọi tự động này không hiện lỗi cho người chơi.
+        - Người chơi bấm "Check again".
+
+        **Server làm gì**
+        - Game miễn phí hoặc đã xác minh: trả trạng thái hiện tại, không hỏi itch.io.
+        - Chưa liên kết itch.io: trả `notVerified` và `storeLinked: false`.
+        - Đã liên kết: hỏi itch.io. Tìm thấy lượt mua thì ghi quyền sở hữu, xét lại các sự kiện cũ và trả `verified`.
+          Không tìm thấy thì trả `notVerified` và `storeLinked: true`; đây không phải lỗi.
+
+        **Lỗi thường gặp**
+        - 409 `DOWNLOAD_KEY_USED`: lượt mua đang được tài khoản LifeVerse khác dùng.
+        - 429 `RATE_LIMITED`: quá 10 lần mỗi giờ.
+        - 503 `SERVICE_UNAVAILABLE`: không gọi được itch.io. Game vẫn chơi được, SDK thử lại ở phiên sau.
+      responses:
+        '200':
+          description: Trạng thái sở hữu sau khi kiểm tra
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnershipRecheck' }
+              examples:
+                found:
+                  summary: Đã mua
+                  value: { state: verified, storeLinked: true }
+                notFound:
+                  summary: Đã liên kết nhưng chưa mua, hiện MSG76
+                  value: { state: notVerified, storeLinked: true }
+                notLinked:
+                  summary: Chưa liên kết, mời người chơi liên kết itch.io
+                  value: { state: notVerified, storeLinked: false }
+        default: { $ref: '#/components/responses/Error' }
+
   /v1/friends:
     get:
       tags: [Bạn bè]
@@ -661,10 +702,20 @@ components:
         skinColorId: { type: string }
         hairColorId: { type: string }
     Ownership:
+      description: |
+        free: game miễn phí, không cần xác minh. verified: đã sở hữu, mọi tính năng mở. notVerified: vẫn chơi được,
+        các tính năng trong `lockedFeatures` của hồ sơ bị khóa.
+        Với client Sandbox, game trả phí luôn là `verified`. Muốn thử `notVerified` thì dùng mock mode của SDK.
       type: object
       required: [state]
       properties:
-        state: { description: 'free: game miễn phí, không cần xác minh', enum: [free, verified, notVerified] }
+        state: { enum: [free, verified, notVerified] }
+    OwnershipRecheck:
+      type: object
+      required: [state, storeLinked]
+      properties:
+        state: { enum: [free, verified, notVerified] }
+        storeLinked: { type: boolean, description: Người chơi đã liên kết tài khoản itch.io chưa }
     Profile:
       type: object
       required: [player, gameId, contractVersion, balances, statistics, collections, inventory, outfit, ownership, lockedFeatures]
