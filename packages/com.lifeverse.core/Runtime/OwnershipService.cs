@@ -11,24 +11,25 @@ namespace LifeVerseHub
     {
         internal OwnershipService() { }
 
-        public OwnershipState State => throw NotWritten.Yet();
+        public OwnershipState State => LifeVerse.Session.Ownership;
 
-#pragma warning disable CS0067
         /// <summary>Báo khi trạng thái đổi, ví dụ vừa xác minh xong thì mở nút chơi co-op.</summary>
         public event Action<OwnershipState> Changed;
-#pragma warning restore CS0067
 
         /// <summary>Tính năng này có đang bị khóa vì chưa xác minh không.</summary>
-        public bool IsLocked(LockedFeature feature) => throw NotWritten.Yet();
+        public bool IsLocked(LockedFeature feature) => LifeVerse.Session.IsLocked(feature);
 
         /// <summary>
         /// Xác minh bằng download key người chơi dán vào.
         /// Lỗi thường gặp: StoreProofInvalid (key sai), DownloadKeyUsed (tài khoản khác đang dùng), RateLimited.
         /// </summary>
-        public Task<OwnershipState> VerifyDownloadKeyAsync(string downloadKey) => throw NotWritten.Yet();
+        public async Task<OwnershipState> VerifyDownloadKeyAsync(string downloadKey) => await LifeVerse.SignedInSession.VerifyDownloadKeyAsync(downloadKey);
 
         /// <summary>Nút "Check again": hỏi lại itch.io xem tài khoản đã liên kết có mua game này chưa.</summary>
-        public Task<OwnershipCheck> CheckAgainAsync() => throw NotWritten.Yet();
+        public async Task<OwnershipCheck> CheckAgainAsync() => await LifeVerse.SignedInSession.CheckAgainAsync();
+
+        internal void RaiseChanged(OwnershipState state) => PlayerSession.Raise(Changed, state);
+        internal void ClearHandlers() => Changed = null;
     }
 
     public enum OwnershipState

@@ -1,0 +1,27 @@
+{
+  "$schema": "../schemas/platform-contract.schema.json",
+  "version": 1,
+  "description": "Các sự kiện dùng chung mà SDK của mọi game đều gửi được. Game không khai báo lại trong contract của mình.",
+  "events": {
+    "session.started": {
+      "description": "Bắt đầu một phiên chơi, SDK gửi sau khi đăng nhập. Phiên, hệ máy và nơi tải game đã có trong envelope.",
+      "priority": true,
+      "payload": {},
+      "rateLimits": [{ "max": 100, "perSeconds": 86400 }]
+    },
+    "avatar.updated": {
+      "description": "Người chơi tạo hoặc đổi ngoại hình. Gửi đủ mọi trường, không gửi riêng trường vừa đổi.",
+      "priority": true,
+      "payload": {
+        "bodyType": { "type": "string", "characterOption": "bodyType" },
+        "faceId": { "type": "string", "characterOption": "faceId" },
+        "eyesId": { "type": "string", "characterOption": "eyesId" },
+        "browsId": { "type": "string", "characterOption": "browsId" },
+        "mouthId": { "type": "string", "characterOption": "mouthId" },
+        "skinColorId": { "type": "string", "characterOption": "skinColorId" },
+        "hairColorId": { "type": "string", "characterOption": "hairColorId" }
+      },
+      "rateLimits": [{ "max": 30, "perSeconds": 3600 }]
+    }
+  }
+}
