@@ -98,13 +98,16 @@ Giá nằm trong contract ở server. Game không gửi giá, nên sửa giá tr
 
 - Tài khoản bị khóa thì trả 403 `ACCOUNT_SUSPENDED` cho cả lô, không ghi gì. SDK ngừng gửi và giữ hàng đợi cho tới khi được mở khóa.
 - Mã sự kiện đã có thì trả `duplicate` và không làm gì thêm.
-- Kiểm tra vỏ sự kiện, thời gian, phiên bản contract, loại sự kiện và payload.
-- Kiểm tra `occurredAt` không sớm hơn quá 5 phút so với sự kiện mới nhất đã nhận của người chơi trong game đó.
+- Kiểm tra vỏ sự kiện, gồm cả `gameId` có khớp với game trong token.
+- Kiểm tra thời gian: không ở tương lai quá 5 phút, không quá cũ, và không sớm hơn quá 5 phút so với sự kiện mới nhất đã nhận của người chơi trong game đó.
+- Kiểm tra phiên bản contract, loại sự kiện và payload.
 - Kiểm tra giới hạn số lần, tính theo `occurredAt`.
 - Kiểm tra đã sở hữu chưa, nếu sự kiện có `rejectIfOwned`.
 - Tính các thay đổi số dư lần lượt. Một bước không hợp lệ thì bỏ cả sự kiện.
 - Ghi sự kiện vào ledger và cập nhật số dư cùng lúc, trả `accepted`.
 - Tính thống kê, bộ sưu tập và luật thưởng. Riêng bộ sưu tập dùng trong `rejectIfOwned` phải cập nhật cùng lúc với ledger.
+
+Server trả về lý do của bước sai đầu tiên. Ví dụ một sự kiện vừa khai lùi giờ vừa sai payload thì nhận `OUT_OF_ORDER`, vì thời gian được kiểm tra trước. Hàm `submit()` trong `tools/check_contracts.py` làm đúng thứ tự này.
 
 Ledger là bảng lưu mọi sự kiện đã được chấp nhận, chỉ thêm chứ không sửa hay xóa.
 
