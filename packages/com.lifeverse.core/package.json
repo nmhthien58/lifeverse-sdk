@@ -1,0 +1,14 @@
+{
+  "name": "com.lifeverse.core",
+  "version": "0.1.0",
+  "displayName": "LifeVerse Core",
+  "description": "Đăng nhập, gửi sự kiện, hồ sơ người chơi, quyền sở hữu, vật phẩm, bạn bè và thông báo.",
+  "unity": "6000.4",
+  "unityRelease": "6f1",
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.2"
+  },
+  "author": {
+    "name": "LifeVerse Hub"
+  }
+}

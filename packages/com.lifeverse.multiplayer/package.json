@@ -1,0 +1,14 @@
+{
+  "name": "com.lifeverse.multiplayer",
+  "version": "0.1.0",
+  "displayName": "LifeVerse Multiplayer",
+  "description": "Phòng chơi, kết nối, lời mời và đồng bộ nhân vật. Mới có khung, chưa có chức năng.",
+  "unity": "6000.4",
+  "unityRelease": "6f1",
+  "dependencies": {
+    "com.lifeverse.core": "0.1.0"
+  },
+  "author": {
+    "name": "LifeVerse Hub"
+  }
+}

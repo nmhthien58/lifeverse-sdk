@@ -4,9 +4,9 @@ SDK Unity và các contract của LifeVerse Hub. LifeVerse Hub là server dùng 
 
 ## Thư mục
 - `contracts/`: **nơi duy nhất chứa contract**. Xem `contracts/README.md`.
-- `docs/`: giải thích contract, sau này có hướng dẫn gắn SDK.
-- `packages/` (tạo khi bắt đầu viết SDK): ba Unity package `com.lifeverse.core`, `com.lifeverse.multiplayer`, `com.lifeverse.avatar`.
-- `dev-project/` (tạo khi bắt đầu viết SDK): project Unity để viết và chạy thử các package.
+- `docs/`: giải thích contract, danh sách hàm của SDK Core.
+- `packages/`: ba Unity package `com.lifeverse.core`, `com.lifeverse.multiplayer`, `com.lifeverse.avatar`.
+- `dev-project/`: project Unity để viết và chạy thử các package, trỏ thẳng vào `packages/`. Mở bằng Unity Hub.
 
 ## Lệnh
     pip install jsonschema
