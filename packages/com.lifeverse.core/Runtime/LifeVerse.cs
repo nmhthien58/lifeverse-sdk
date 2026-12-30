@@ -9,7 +9,7 @@ namespace LifeVerseHub
     /// <summary>
     /// Cửa vào duy nhất của SDK. Game chỉ gọi SDK qua lớp này.
     /// Mọi hàm gọi từ main thread của Unity, mọi event cũng chạy trên main thread.
-    /// Hàm có đuôi Async khi thất bại thì ném <see cref="LifeVerseException"/>.
+    /// Hàm có đuôi Async khi thất bại thì ném <see cref="LifeVerseException"/>. Gọi hàm khác lúc chưa đăng nhập cũng vậy.
     /// </summary>
     public static class LifeVerse
     {
@@ -261,6 +261,6 @@ namespace LifeVerseHub
     /// <summary>Tạm thời cho các hàm chưa viết phần bên trong. Xóa khi viết xong.</summary>
     internal static class NotWritten
     {
-        internal static Exception Yet() => new NotImplementedException("Hàm này mới có tên để duyệt, chưa viết phần bên trong.");
+        internal static Exception Yet() => new NotImplementedException("Hàm này mới có tên, chưa viết phần bên trong.");
     }
 }

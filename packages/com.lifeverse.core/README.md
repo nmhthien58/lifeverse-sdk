@@ -2,7 +2,7 @@
 
 Đăng nhập, gửi sự kiện, hồ sơ người chơi, quyền sở hữu, vật phẩm, bạn bè và thông báo.
 
-**Trạng thái:** mới có tên các hàm để duyệt, chưa viết phần bên trong. Xem `docs/SDK_Core_API_v0.1.md` trong repo `lifeverse-sdk`.
+**Trạng thái:** đăng nhập, gửi sự kiện, hồ sơ và quyền sở hữu chạy được với server giả. Phần còn lại mới có tên hàm; chưa kết nối server thật. Cách dùng: `docs/SDK_Core_API_v0.1.md` trong repo `lifeverse-sdk`.
 
 ## Cài vào game
 

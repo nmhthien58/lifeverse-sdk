@@ -3,8 +3,7 @@ using LifeVerseHub;
 using UnityEngine;
 
 /// <summary>
-/// Ví dụ một game gọi SDK, lấy tình huống của Cơm Tấm. Hiện chỉ để kiểm tra tên hàm có dễ dùng không;
-/// chưa chạy được vì các hàm của SDK chưa viết phần bên trong.
+/// Ví dụ một game gọi SDK, lấy tình huống của Cơm Tấm. Chạy thử trong scene ComTamDemo.
 /// </summary>
 public sealed class ComTamExample : MonoBehaviour
 {
